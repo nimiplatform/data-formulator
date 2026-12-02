@@ -48,7 +48,7 @@ export interface ColumnDef {
     minWidth?: number;
     width?: number;
     align?: 'right';
-    format?: (value: number) => string | JSX.Element;
+    format?: (value: number) => string | React.JSX.Element;
     source: FieldSource;
 }
 
@@ -188,7 +188,7 @@ const DraggableHeader: React.FC<DraggableHeaderProps> = ({
     return (
         <Box 
             className="data-view-header-container" 
-            ref={dragPreview}
+            ref={(node: HTMLDivElement | null) => { dragPreview(node); }}
             sx={{ 
                 backgroundColor: backgroundColor, 
                 borderBottomColor, 
@@ -213,7 +213,7 @@ const DraggableHeader: React.FC<DraggableHeaderProps> = ({
         >
             {/* Main content area - draggable for concepts, using original TableSortLabel structure */}
             <TableSortLabel
-                ref={field ? dragSource : undefined}
+                ref={field ? node => { dragSource(node); } : undefined}
                 className="data-view-header-title"
                 sx={{ 
                     display: "flex", 

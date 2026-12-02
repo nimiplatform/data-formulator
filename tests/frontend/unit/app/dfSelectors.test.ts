@@ -23,7 +23,7 @@ describe('dfSelectors.getActiveModel', () => {
   it('should return the selected model when it exists', () => {
     const model = makeModel({ id: 'a' });
     const state = makeMinimalState({
-      models: [makeModel({ id: 'b' }), model],
+      globalModels: [makeModel({ id: 'b' }), model],
       selectedModelId: 'a',
     });
     expect(dfSelectors.getActiveModel(state)).toEqual(model);
@@ -32,7 +32,7 @@ describe('dfSelectors.getActiveModel', () => {
   it('should fall back to the first model when selectedModelId does not match', () => {
     const first = makeModel({ id: 'first' });
     const state = makeMinimalState({
-      models: [first, makeModel({ id: 'second' })],
+      globalModels: [first, makeModel({ id: 'second' })],
       selectedModelId: 'non-existent',
     });
     expect(dfSelectors.getActiveModel(state)).toEqual(first);
@@ -57,7 +57,7 @@ describe('dfSelectors.getActiveModel', () => {
   it('should return the first model when selectedModelId is undefined', () => {
     const first = makeModel({ id: 'only' });
     const state = makeMinimalState({
-      models: [first],
+      globalModels: [first],
       selectedModelId: undefined,
     });
     expect(dfSelectors.getActiveModel(state)).toEqual(first);
@@ -105,13 +105,13 @@ describe('dfSelectors.getActiveModel', () => {
     expect(dfSelectors.getActiveModel(state)).toEqual(globalModel);
   });
 
-  it('should handle undefined globalModels gracefully', () => {
+  it('should not use a saved private provider when no Nimi model is configured', () => {
     const userModel = makeModel({ id: 'user-1' });
     const state = {
       models: [userModel],
       globalModels: undefined,
       selectedModelId: 'user-1',
     } as unknown as DataFormulatorState;
-    expect(dfSelectors.getActiveModel(state)).toEqual(userModel);
+    expect(dfSelectors.getActiveModel(state)).toBeUndefined();
   });
 });

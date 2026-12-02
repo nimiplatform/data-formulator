@@ -27,3 +27,7 @@ declare module "vm-browserify";
 declare module "vega-lite" {
     export function compile(spec: any, options?: any): { spec: any };
 }
+
+interface ImportMeta {
+    readonly hot?: import('vite/types/hot').ViteHotContext;
+}

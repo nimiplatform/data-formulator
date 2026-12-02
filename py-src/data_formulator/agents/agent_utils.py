@@ -74,6 +74,8 @@ def attach_reasoning_content(msg: dict, choice_message) -> dict:
 
     See: https://api-docs.deepseek.com/guides/reasoning_model
     """
+    if getattr(choice_message, "nimi_output_items", None):
+        msg["nimi_output_items"] = choice_message.nimi_output_items
     rc = getattr(choice_message, "reasoning_content", None)
     if rc is not None:
         msg["reasoning_content"] = rc

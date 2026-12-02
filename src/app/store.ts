@@ -5,6 +5,7 @@ import { configureStore } from '@reduxjs/toolkit'
 import { dataFormulatorReducer } from './dfSlice';
 
 import { persistReducer, persistStore, createTransform } from 'redux-persist'
+import { workspaceStorageKey } from '../nimi/storage-identity';
 import localforage from 'localforage';
 import { migrateState } from './stateMigrations';
 import { stripConnectorPrefillFromEntries } from './connectorFormPersistence';
@@ -24,13 +25,13 @@ const stripConnectorPrefill = createTransform(
 );
 
 const persistConfig = {
-    key: 'root',
+    key: 'root-' + workspaceStorageKey(),
     //storage,
     storage: localforage,
     // globalModels are always fetched fresh from the server on each app start,
     // so there is no need (and it would cause stale-data issues) to persist them.
     // In-progress flags are transient and should not survive page refreshes.
-    blacklist: ['serverConfig', 'globalModels', 'chartSynthesisInProgress', 'starterQuestionsStatus'],
+    blacklist: ['serverConfig', 'globalModels', 'models', 'selectedModelId', 'testedModels', 'chartSynthesisInProgress', 'starterQuestionsStatus'],
     transforms: [stripConnectorPrefill],
     migrate: async (state: any): Promise<any> => migrateState(state),
 }

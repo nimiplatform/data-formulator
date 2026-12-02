@@ -62,3 +62,6 @@ describe('getAuthInfo', () => {
         await expect(getAuthInfo()).resolves.toBeNull();
     });
 });
+
+// Exercise upstream identity behavior at the workspace transport boundary.
+vi.mock('../../../../src/nimi/transport', () => ({ dataFetch: (...args: Parameters<typeof fetch>) => fetch(...args) }));

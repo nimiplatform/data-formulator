@@ -305,14 +305,6 @@ export function buildLeafEvents(
 // Model config
 // ---------------------------------------------------------------------------
 
-export function buildDistillModelConfig(selectedModel: ModelConfig): Record<string, any> {
-    return {
-        id: selectedModel.id,
-        endpoint: selectedModel.endpoint,
-        api_key: selectedModel.api_key,
-        api_base: selectedModel.api_base,
-        api_version: selectedModel.api_version,
-        model: selectedModel.model,
-        is_global: selectedModel.is_global,
-    };
+export function buildDistillModelConfig(selectedModel: ModelConfig) {
+    return { id: selectedModel.id };
 }

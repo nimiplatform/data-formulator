@@ -50,10 +50,10 @@ export const ReportView: FC = () => {
     const { t } = useTranslation();
 
     const [currentReportId, setCurrentReportId] = useState<string | undefined>(undefined);
-    const [generatedReport, setGeneratedReport] = useState<string>('');
 
     // Derive generating state from the current report's status in Redux
     const currentReport = allGeneratedReports.find(r => r.id === currentReportId);
+    const generatedReport = currentReport?.content ?? '';
     const isGenerating = currentReport?.status === 'generating';
 
     const [cachedReportImages, setCachedReportImages] = useState<Record<string, { url: string; width: number; height: number }>>({});
@@ -455,7 +455,6 @@ ${styles}
         const report = allGeneratedReports.find(r => r.id === reportId);
         if (report) {
             setCurrentReportId(reportId);
-            setGeneratedReport(report.content);
 
             report.selectedChartIds.forEach((chartId) => {
                 const chart = charts.find(c => c.id === chartId);
@@ -518,13 +517,6 @@ ${styles}
             return () => clearTimeout(timer);
         }
     }, [focusedReportId, charts, tables, chartThumbnails]);
-
-    // Keep local content in sync with Redux during streaming (status === 'generating')
-    useEffect(() => {
-        if (currentReport && currentReport.status === 'generating') {
-            setGeneratedReport(currentReport.content);
-        }
-    }, [currentReport?.content, currentReport?.status]);
 
     // Auto-refresh chart images when underlying table data changes
     // This enables real-time chart updates in reports when data is streaming
@@ -603,7 +595,6 @@ ${styles}
             } else {
                 // No reports left, go back to editor
                 setCurrentReportId(undefined);
-                setGeneratedReport('');
                 dispatch(dfActions.setViewMode('editor'));
             }
         }
@@ -760,12 +751,11 @@ ${styles}
                                 resolveChartImage={(chartId) => cachedReportImages[chartId]}
                                 editable={isEditMode && !isGenerating}
                                 isGenerating={isGenerating}
-                                generatingPhase={currentReport?.generatingPhase}
+                                generatingPhase={isGenerating ? currentReport.generatingPhase : undefined}
                                 inspectionSteps={currentReport?.inspectionSteps}
                                 reportId={currentReportId}
                                 onUpdate={(html) => {
                                     if (currentReportId) {
-                                        setGeneratedReport(html);
                                         dispatch(dfActions.updateGeneratedReportContent({ id: currentReportId, content: html }));
                                     }
                                 }}

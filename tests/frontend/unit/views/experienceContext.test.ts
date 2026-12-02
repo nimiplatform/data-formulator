@@ -277,41 +277,8 @@ describe('buildLeafEvents', () => {
 });
 
 describe('buildDistillModelConfig', () => {
-    it('preserves global model identity so the backend can resolve server credentials', () => {
-        const config = buildDistillModelConfig({
-            id: 'global-openai-gpt-4o',
-            endpoint: 'openai',
-            model: 'gpt-4o',
-            api_base: 'https://proxy.example.com/v1',
-            api_version: '2025-04-01-preview',
-            is_global: true,
-        });
-
-        expect(config).toMatchObject({
-            id: 'global-openai-gpt-4o',
-            endpoint: 'openai',
-            model: 'gpt-4o',
-            api_base: 'https://proxy.example.com/v1',
-            api_version: '2025-04-01-preview',
-            is_global: true,
-        });
-    });
-
-    it('preserves user model api_base for custom endpoints', () => {
-        const config = buildDistillModelConfig({
-            id: 'custom-model',
-            endpoint: 'openai',
-            model: 'qwen',
-            api_key: 'test-key',
-            api_base: 'https://dashscope.example.com/compatible-mode/v1',
-        });
-
-        expect(config).toMatchObject({
-            id: 'custom-model',
-            endpoint: 'openai',
-            model: 'qwen',
-            api_key: 'test-key',
-            api_base: 'https://dashscope.example.com/compatible-mode/v1',
-        });
+    it('sends only the selected Nimi capability to the workspace', () => {
+        const config = buildDistillModelConfig({ id: 'text.generate', endpoint: 'nimi', model: 'Analysis' });
+        expect(config).toEqual({ id: 'text.generate' });
     });
 });

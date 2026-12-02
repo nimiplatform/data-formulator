@@ -3,12 +3,8 @@ pandas
 flask
 flask-cors
 flask-limiter
-openai
 python-dotenv
-# litellm 1.92+ is Rust/maturin (manylinux-only wheels) — hangs on Windows/macOS
-# without a Rust toolchain. Pin below it; >=1.84.0 keeps the CVE fix.
-litellm>=1.84.0,<1.92
-duckdb
+duckdb==1.4.4
 numpy
 vl-convert-python
 beautifulsoup4

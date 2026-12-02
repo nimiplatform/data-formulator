@@ -1950,6 +1950,7 @@ class AnalystAgent:
 
         content_parts: list[str] = []
         reasoning_acc: str | None = None
+        nimi_items = None
         finish_reason = "stop"
         # idx -> {"id", "name", "arguments"}
         tool_calls_acc: dict[int, dict[str, Any]] = {}
@@ -1966,6 +1967,7 @@ class AnalystAgent:
             if getattr(choice0, "finish_reason", None):
                 finish_reason = choice0.finish_reason
 
+            nimi_items = getattr(delta, "nimi_output_items", None) or nimi_items
             reasoning_acc = accumulate_reasoning_content(reasoning_acc, delta)
 
             content = getattr(delta, "content", None)
@@ -2001,6 +2003,7 @@ class AnalystAgent:
             content="".join(content_parts) or None,
             tool_calls=tool_call_objs or None,
             reasoning_content=reasoning_acc,
+            nimi_output_items=nimi_items,
         )
         choice = SimpleNamespace(message=message, finish_reason=finish_reason)
         return SimpleNamespace(choices=[choice])

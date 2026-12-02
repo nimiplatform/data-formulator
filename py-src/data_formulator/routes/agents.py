@@ -29,7 +29,7 @@ from data_formulator.agents.agent_data_load import DataLoadAgent
 from data_formulator.agents.agent_data_loading_chat import DataLoadingAgent
 from data_formulator.agents.agent_code_explanation import CodeExplanationAgent
 from data_formulator.agents.client_utils import Client
-from data_formulator.model_registry import model_registry
+from data_formulator.nimi_pipe import call_host
 from data_formulator.knowledge.store import KnowledgeStore
 from data_formulator.data_operations import DataOperationExecutor, DataOperationRepository
 from data_formulator.datalake.parquet_utils import make_json_safe
@@ -180,143 +180,19 @@ def _set_cors(response):
         response.headers['Access-Control-Allow-Headers'] = 'Content-Type'
     return response
 
-def get_client(model_config, trusted=False):
-    """Build a LiteLLM client for *model_config*.
-
-    ``trusted`` marks a config that came from the server-side registry rather
-    than from a request body.  Callers that already resolved a config through
-    ``model_registry`` pass ``trusted=True``; everything reached from an HTTP
-    payload must leave it ``False``.
-    """
-    # ``is_global`` arrives inside the request body, so it is only a *claim*
-    # that some id names a server-configured model.  Trust has to come from
-    # that lookup actually succeeding -- never from the flag itself.  Treating
-    # the flag as proof let a caller attach it to a config it fully controlled
-    # and inherit the exemptions granted to global models below, turning
-    # ``api_base`` into an SSRF sink that the server signs with its own
-    # credentials.
-    if not trusted and model_config.get("is_global"):
-        resolved = model_registry.get_config(model_config.get("id"))
-        if resolved is None:
-            # Fail closed.  Continuing with the caller's own config would hand
-            # it exactly the trust it just failed to prove.
-            logger.warning(
-                "Rejected is_global request for unregistered model id: %r",
-                model_config.get("id"),
-            )
-            raise AppError(
-                ErrorCode.ACCESS_DENIED,
-                "Unknown global model. Pick a model from the server's "
-                "configured list, or supply your own API credentials.",
-            )
-        model_config = resolved
-        trusted = True
-
-    # Copy before normalising: a registry config is shared server-wide and must
-    # not be mutated in place by the strip below.
-    model_config = dict(model_config)
-    for key in model_config:
-        if isinstance(model_config[key], str):
-            model_config[key] = model_config[key].strip()
-
-    # Validate caller-provided api_base against the allowlist (SSRF
-    # protection).  Registry configs are exempt because their api_base is set
-    # by the operator's env vars, not by a request.
-    if not trusted:
-        from data_formulator.security.url_allowlist import validate_api_base
-        try:
-            validate_api_base(model_config.get("api_base"))
-        except ValueError as e:
-            # url_allowlist stays framework-agnostic and signals with
-            # ValueError; translate it here so the caller gets a 403 instead
-            # of a generic 500.
-            raise AppError(ErrorCode.ACCESS_DENIED, str(e)) from e
-
-    client = Client(
-        model_config["endpoint"],
-        model_config["model"],
-        model_config.get("api_key") or None,
-        model_config.get("api_base") or None,
-        model_config.get("api_version") or None,
-    )
-
-    return client
+def get_client(model_config):
+    if (not isinstance(model_config, dict) or model_config.get("id") != "text.generate"
+            or any(model_config.get(field) for field in ("api_key", "api_base", "api_version"))):
+        raise AppError(ErrorCode.INVALID_REQUEST, "Choose the analysis model in Nimi")
+    return Client()
 
 
 @agent_bp.route('/list-global-models', methods=['GET', 'POST'])
-def list_global_models():
-    """Return all globally configured models instantly, without connectivity checks.
-
-    The frontend calls this first to render the model list immediately (with a
-    'checking' status), then calls /check-available-models to get real statuses.
-    """
-    public_models = model_registry.list_public()
-    return json_ok(public_models)
-
-
 @agent_bp.route('/check-available-models', methods=['GET', 'POST'])
-def check_available_models():
-    """
-    Return all globally configured models with their connectivity status.
+def list_global_models():
+    models, = call_host("analysis.models", {})
+    return json_ok(models)
 
-    Connectivity checks run in parallel (ThreadPoolExecutor) so the total
-    wall-clock time equals the slowest single model, not the sum of all.
-    Sensitive credentials (api_key) are never sent to the client.
-    """
-    import time
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-
-    all_public = model_registry.list_public()
-    logger.info("=" * 60)
-    logger.info(f"[check-available-models] Checking {len(all_public)} global models")
-    from data_formulator.security.log_sanitizer import sanitize_url
-    for p in all_public:
-        logger.info("  -> %s  (endpoint=%s, model=%s, api_base=%s)",
-                     p['id'], p['endpoint'], p['model'], sanitize_url(p.get('api_base', '')))
-    overall_start = time.time()
-
-    def _check_one(public_info: dict) -> dict:
-        model_id = public_info["id"]
-        t0 = time.time()
-        full_config = model_registry.get_config(model_id)
-        status = "disconnected"
-        error = None
-
-        try:
-            client = get_client(full_config, trusted=True)
-            logger.info(f"  [{model_id}] Sending connectivity ping (max_tokens=3)...")
-            client.ping(timeout=10)
-            status = "connected"
-            logger.info(f"  [{model_id}] Connected ({time.time() - t0:.1f}s)")
-        except Exception as e:
-            elapsed = time.time() - t0
-            logger.warning(f"  [{model_id}] Failed ({elapsed:.1f}s): {type(e).__name__}: {e}")
-            error = classify_llm_error(e)
-
-        return {**public_info, "status": status, "error": error}
-
-    results = []
-    if all_public:
-        with ThreadPoolExecutor(max_workers=min(len(all_public), 8)) as executor:
-            futures = {executor.submit(_check_one, p): p["id"] for p in all_public}
-            for future in as_completed(futures):
-                try:
-                    results.append(future.result())
-                except Exception as e:
-                    model_id = futures[future]
-                    logger.error(f"  [{model_id}] Thread exception: {e}")
-                    pub = next(p for p in all_public if p["id"] == model_id)
-                    results.append({**pub, "status": "disconnected", "error": "Check thread exception"})
-
-    id_order = [p["id"] for p in all_public]
-    results.sort(key=lambda r: id_order.index(r["id"]))
-
-    total_elapsed = time.time() - overall_start
-    connected = sum(1 for r in results if r["status"] == "connected")
-    logger.info(f"[check-available-models] Done: {connected}/{len(results)} connected, total {total_elapsed:.1f}s")
-    logger.info("=" * 60)
-
-    return json_ok(results)
 
 @agent_bp.route('/test-model', methods=['GET', 'POST'])
 def test_model():

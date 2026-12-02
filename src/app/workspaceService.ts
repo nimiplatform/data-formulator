@@ -122,6 +122,14 @@ async function prepareInputTablePreviews(
     return previews.filter((preview): preview is PreparedInputTablePreview => preview !== null);
 }
 
+/** Refill the row cache before displaying an IndexedDB-restored workspace. */
+export async function restoreInputTablePreviews(inputTables: InputTable[], workspaceId: string): Promise<void> {
+    const generation = workspaceLoadGeneration;
+    const previews = await prepareInputTablePreviews({ inputTables }, workspaceId);
+    assertCurrentWorkspaceLoad(generation);
+    replaceInputTablePreviews(previews);
+}
+
 // ── Workspace CRUD ──────────────────────────────────────────────────────
 
 /** List all workspaces (newest first). */

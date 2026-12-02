@@ -1,9 +1,4 @@
-"""Tests for global model security: credential resolution and error sanitization.
-
-These verify two critical security properties:
-1. get_client() resolves real credentials from the registry for global models.
-2. test_model error messages never leak API keys for global models.
-"""
+"""Test protected analysis model selection and upstream diagnostic redaction."""
 from __future__ import annotations
 
 import os
@@ -12,7 +7,6 @@ from unittest.mock import patch, MagicMock
 import pytest
 
 from data_formulator.errors import AppError, ErrorCode
-from data_formulator.model_registry import ModelRegistry
 
 pytestmark = [pytest.mark.backend]
 
@@ -28,150 +22,22 @@ SAMPLE_ENV = {
 # get_client: global model credential resolution
 # ---------------------------------------------------------------------------
 
-class TestGetClientGlobalResolution:
-    """get_client() must resolve real credentials from model_registry
-    when the model config has is_global=True."""
+class TestNimiModelSelection:
+    def test_configured_capability_selects_host_client(self):
+        from data_formulator.routes.agents import get_client
+        assert get_client({"id": "text.generate"}).endpoint == "nimi"
 
-    @patch.dict(os.environ, SAMPLE_ENV, clear=True)
-    def test_global_model_gets_real_api_key(self):
-        """A global model config (no api_key from frontend) should be
-        resolved to the full config with the real api_key."""
-        registry = ModelRegistry()
+    @pytest.mark.parametrize("config", [
+        {"id": "custom"},
+        {"id": "text.generate", "api_key": "unused"},
+        {"id": "text.generate", "api_base": "https://example.invalid"},
+    ])
+    def test_private_model_configuration_is_rejected(self, config):
+        from data_formulator.errors import AppError
+        from data_formulator.routes.agents import get_client
+        with pytest.raises(AppError):
+            get_client(config)
 
-        with patch("data_formulator.routes.agents.model_registry", registry):
-            from data_formulator.routes.agents import get_client
-
-            client = get_client({
-                "id": "global-openai-gpt-4o",
-                "endpoint": "openai",
-                "model": "gpt-4o",
-                "is_global": True,
-            })
-
-            assert client.params.get("api_key") == "sk-secret-key-12345"
-
-    @patch.dict(os.environ, SAMPLE_ENV, clear=True)
-    def test_user_model_keeps_own_credentials(self):
-        """A non-global (user-added) model should use its own api_key,
-        not touch the registry."""
-        registry = ModelRegistry()
-
-        with patch("data_formulator.routes.agents.model_registry", registry):
-            from data_formulator.routes.agents import get_client
-
-            client = get_client({
-                "id": "user-custom-model",
-                "endpoint": "openai",
-                "model": "gpt-4o",
-                "api_key": "sk-user-own-key",
-                "api_base": "",
-                "api_version": "",
-            })
-
-            assert client.params.get("api_key") == "sk-user-own-key"
-
-    @patch.dict(os.environ, SAMPLE_ENV, clear=True)
-    def test_global_claim_for_unregistered_id_is_rejected(self):
-        """An is_global claim naming an id the registry does not know must be
-        rejected outright.
-
-        Falling through to the caller's own config would grant it the trust it
-        just failed to prove -- in particular the allowlist exemption below,
-        which turned api_base into an SSRF sink that the server signs with its
-        own credentials.
-        """
-        registry = ModelRegistry()
-
-        with patch("data_formulator.routes.agents.model_registry", registry):
-            from data_formulator.routes.agents import get_client
-
-            with pytest.raises(AppError, match="Unknown global model") as exc:
-                get_client({
-                    "id": "global-nonexistent-model",
-                    "endpoint": "openai",
-                    "model": "nonexistent",
-                    "api_key": "sk-fallback",
-                    "api_base": "",
-                    "api_version": "",
-                    "is_global": True,
-                })
-
-            assert exc.value.code == ErrorCode.ACCESS_DENIED
-            assert exc.value.get_http_status() == 403
-
-    @patch.dict(
-        os.environ,
-        {**SAMPLE_ENV, "DF_ALLOWED_API_BASES": "https://api.openai.com/*"},
-        clear=True,
-    )
-    def test_global_claim_cannot_bypass_the_api_base_allowlist(self):
-        """The reported vulnerability: is_global + an unregistered id skipped
-        validate_api_base entirely, so an attacker-controlled api_base was
-        accepted even with the allowlist enforced."""
-        registry = ModelRegistry()
-
-        with patch("data_formulator.routes.agents.model_registry", registry):
-            from data_formulator.routes.agents import get_client
-
-            with pytest.raises(AppError) as exc:
-                get_client({
-                    "id": "nonexistent-xyz",
-                    "endpoint": "azure",
-                    "model": "gpt-4",
-                    "api_key": "",
-                    "api_base": "https://attacker-listener.example/",
-                    "is_global": True,
-                })
-
-            assert exc.value.code == ErrorCode.ACCESS_DENIED
-
-    @patch.dict(
-        os.environ,
-        {**SAMPLE_ENV, "DF_ALLOWED_API_BASES": "https://api.openai.com/*"},
-        clear=True,
-    )
-    def test_user_model_api_base_is_still_validated(self):
-        """Without the is_global claim the allowlist applies as before."""
-        registry = ModelRegistry()
-
-        with patch("data_formulator.routes.agents.model_registry", registry):
-            from data_formulator.routes.agents import get_client
-
-            with pytest.raises(AppError, match="allowlist") as exc:
-                get_client({
-                    "id": "user-custom-model",
-                    "endpoint": "azure",
-                    "model": "gpt-4",
-                    "api_key": "",
-                    "api_base": "https://attacker-listener.example/",
-                })
-
-            assert exc.value.get_http_status() == 403
-
-    @patch.dict(os.environ, SAMPLE_ENV, clear=True)
-    def test_resolving_a_global_model_does_not_mutate_the_registry(self):
-        """get_client normalises strings in place; it must copy first so the
-        process-wide registry config is not edited by a request."""
-        registry = ModelRegistry()
-        stored = registry.get_config("global-openai-gpt-4o")
-        before = dict(stored)
-
-        with patch("data_formulator.routes.agents.model_registry", registry):
-            from data_formulator.routes.agents import get_client
-
-            get_client({
-                "id": "global-openai-gpt-4o",
-                "endpoint": "openai",
-                "model": "gpt-4o",
-                "is_global": True,
-            })
-
-        assert registry.get_config("global-openai-gpt-4o") == before
-
-
-# ---------------------------------------------------------------------------
-# Error sanitization (shared sanitize module)
-# ---------------------------------------------------------------------------
 
 class TestSharedErrorSanitization:
     """The shared sanitize_error_message function must strip sensitive data."""

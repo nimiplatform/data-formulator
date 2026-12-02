@@ -135,7 +135,7 @@ export const LittleConceptCard: FC<LittleConceptCardProps> = function LittleConc
 
     return (
         <Chip
-            ref={drag}
+            ref={(node: HTMLDivElement | null) => { drag(node); }}
             className={`${fieldClass}`}
             color={'default'}
             label={field.name}
@@ -728,7 +728,7 @@ export const EncodingBox: FC<EncodingBoxProps> = function EncodingBox({ channel,
             <Box sx={{ display: 'flex', flexDirection: "column", alignItems: 'flex-start', width: "100%", marginBottom: "4px" }}
                 component="form" className="channel-shelf-box encoding-item">
                 <Card sx={{ width: "100%" }} variant="outlined">
-                    <Box ref={drop} className="channel-encoded-field">
+                    <Box ref={(node: HTMLDivElement | null) => { drop(node); }} className="channel-encoded-field">
                         <Tooltip title={channelTip} placement="left" arrow
                             slotProps={{ tooltip: { sx: { bgcolor: 'rgba(97,97,97,0.92)' } } }}>
                         <IconButton

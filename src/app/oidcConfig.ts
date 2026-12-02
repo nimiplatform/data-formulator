@@ -1,3 +1,4 @@
+import { dataFetch } from "../nimi/transport";
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
@@ -74,7 +75,7 @@ let _userManager: UserManager | null = null;
  */
 export async function getAuthInfo(): Promise<AuthInfo | null> {
     if (!_authInfoPromise) {
-        _authInfoPromise = fetch("/api/auth/info")
+        _authInfoPromise = dataFetch("/api/auth/info")
             .then(async r => {
                 if (!r.ok) return null;
                 const body = await r.json();

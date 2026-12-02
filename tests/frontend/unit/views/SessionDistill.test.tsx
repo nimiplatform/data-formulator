@@ -151,3 +151,5 @@ describe('findSessionWorkflow', () => {
         expect(findSessionWorkflow(items, '')).toBeUndefined();
     });
 });
+
+vi.mock('../../../../src/nimi/storage-identity', () => ({ workspaceStorageKey: () => 'session-distill-test' }));

@@ -301,7 +301,7 @@ export const SessionDistillDialog: React.FC<SessionDistillDialogProps> = ({
     const activeWorkspace = useSelector((s: DataFormulatorState) => s.activeWorkspace);
     const selectedModelId = useSelector((s: DataFormulatorState) => s.selectedModelId);
     const allModels = useSelector(
-        (s: DataFormulatorState) => [...s.globalModels, ...s.models],
+        (s: DataFormulatorState) => s.globalModels,
     );
     const selectedModel = allModels.find(m => m.id === selectedModelId);
 

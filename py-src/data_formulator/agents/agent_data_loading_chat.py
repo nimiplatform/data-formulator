@@ -928,6 +928,7 @@ class DataLoadingAgent:
             tool_calls_acc = {}  # id -> {name, arguments_str}
             current_text = []
             accumulated_reasoning = None
+            nimi_items = None
             finish_reason = None
 
             for chunk in response:
@@ -938,6 +939,7 @@ class DataLoadingAgent:
                 finish_reason = chunk.choices[0].finish_reason
 
                 # Accumulate reasoning_content (DeepSeek V4 reasoning models)
+                nimi_items = getattr(delta, "nimi_output_items", None) or nimi_items
                 accumulated_reasoning = accumulate_reasoning_content(
                     accumulated_reasoning, delta
                 )
@@ -972,6 +974,8 @@ class DataLoadingAgent:
 
             # Build assistant message with tool calls for LLM context
             assistant_msg = {"role": "assistant", "content": "".join(current_text) or None}
+            if nimi_items:
+                assistant_msg["nimi_output_items"] = nimi_items
             if accumulated_reasoning is not None:
                 assistant_msg["reasoning_content"] = accumulated_reasoning
             assistant_msg["tool_calls"] = []

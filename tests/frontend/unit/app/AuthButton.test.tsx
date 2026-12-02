@@ -111,3 +111,6 @@ describe("AuthButton backend logout", () => {
         expect(window.location.href).toBe("/");
     });
 });
+
+// Exercise upstream identity behavior at the workspace transport boundary.
+vi.mock('../../../../src/nimi/transport', () => ({ dataFetch: (...args: Parameters<typeof fetch>) => fetch(...args) }));

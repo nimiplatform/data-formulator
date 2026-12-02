@@ -1,0 +1,127 @@
+app_id: io.github.nimiplatform.data-formulator
+public_slug: data-formulator
+display_name: Data Formulator
+version: 0.1.0
+manifest_role: submitted-input
+profile: standalone
+app_access:
+  - runtime.consume
+  - integration.provide
+  - integration.consume
+capability_contract_refs: [text.generate]
+required_standardized_feature_refs: []
+local_development:
+  electron:
+    renderer_origin: http://127.0.0.1:1498
+    host_source_directory: src-electron
+  web:
+    command: pnpm run dev:web-renderer
+    origin: https://data-formulator.localhost:48871
+    redirect_uri: https://data-formulator.localhost:48871/
+    client_id: io.github.nimiplatform.data-formulator.web.dev
+    local:
+      origin: https://data-formulator-local.localhost:48872
+      redirect_uri: https://data-formulator-local.localhost:48872/
+      client_id: io.github.nimiplatform.data-formulator.web.dev.local
+storage_policy:
+  kind: app-owned-os-storage
+  os_storage_disclosure:
+    - path_pattern: ~/Library/Application Support/Data Formulator/workspaces/
+      purpose: Local datasets, workspaces, sessions and reports on macOS
+      expected_size_band: Varies with imported datasets
+    - path_pattern: '%APPDATA%/Data Formulator/workspaces/'
+      purpose: Local datasets, workspaces, sessions and reports on Windows
+      expected_size_band: Varies with imported datasets
+metadata:
+  author: Chenglong Wang, Dan Marshall and Microsoft Research contributors
+  summary: Explore tables, branch an analysis, visualize comparisons and export a report.
+  icon: public/data-formulator-logo-512.png
+  release_notes: CHANGELOG.md
+  homepage_url: https://github.com/nimiplatform/data-formulator
+  support_url: https://github.com/nimiplatform/data-formulator/issues
+  storefront:
+    schema_version: 2
+    default_locale: en
+    primary_genre: research-learning
+    secondary_genres: [ai-agents]
+    tag_ids: [research, diagrams, local-first]
+    brand:
+      accent_color: "#206884"
+      surface_tone: light
+    locales:
+      en:
+        display_name: Data Formulator
+        tagline: Ask questions of a table and compare the answers visually.
+        summary: Import data, explore it with an AI analyst, and follow the charts and calculations in a branching Data Thread.
+        introduction_file: NIMI_APP.md
+        highlights:
+          - id: chart
+            title: Check a chart against the numbers
+            description: Ask for a comparison, then inspect the result table and its chart together.
+            showcase_id: analysis
+          - id: followup
+            title: Revisit a line of analysis
+            description: Open a previous result to explore a new question or write a report.
+            showcase_id: threads
+      zh:
+        display_name: Data Formulator
+        tagline: 从一张表开始提问，用图表比较答案。
+        summary: 导入数据，与 AI 分析助手共同探索。在分析线程中回看图表、核对计算，并从已有结果继续追问。
+        introduction_file: NIMI_APP.zh.md
+        highlights:
+          - id: chart
+            title: 对照图表和数值
+            description: 提出一个比较问题，同时查看结果表和图表，核对每组数据。
+            showcase_id: analysis
+          - id: followup
+            title: 从已有结果继续探索
+            description: 打开之前的分析记录，追问新的问题，或将发现写成报告。
+            showcase_id: threads
+    media:
+      capsule_wide:
+        default: assets/storefront/capsule.png
+        alt: { en: Data Formulator with a movie genre analysis, zh: Data Formulator 电影类型分析界面 }
+      hero_banner:
+        default: assets/storefront/hero.png
+        focal_point: { x: 0.65, y: 0.5 }
+        alt: { en: Movies workspace with branching data threads and a report, zh: 电影工作区中的分析线程和报告 }
+      showcase:
+        - id: analysis
+          kind: poster
+          target_carrier: desktop
+          is_fictional_sample: false
+          title: { en: Movie counts by genre, zh: 按类型统计电影数量 }
+          caption: { en: A question in Chinese produced a bar chart and a count table for the built-in movies dataset., zh: 对内置电影数据提出中文问题后生成的柱状图和计数表。 }
+          default: assets/storefront/analysis.png
+          alt: { en: Genre counts and the analyst's answer beside the Data Thread, zh: 数据线程旁显示各电影类型数量和分析回答 }
+        - id: threads
+          kind: poster
+          target_carrier: desktop
+          is_fictional_sample: false
+          title: { en: Reopen an analysis, zh: 回看已有分析 }
+          caption: { en: The built-in Movies workspace opens with saved charts and an editable report., zh: 打开内置电影工作区可查看已保存的图表和可编辑报告。 }
+          default: assets/storefront/threads.png
+          alt: { en: Movie analysis threads with an open report, zh: 电影分析线程和已打开的报告 }
+safety_profile:
+  intended_audience: general
+  content_descriptors: []
+  ai:
+    direct_interaction: true
+    interaction_notice: absent
+    risk_features: []
+    subject_notice: not-applicable
+    outputs:
+      - modality: text
+        exposure: exportable
+        publication_control: not-applicable
+        in_product_notice: absent
+        export_visible_marking: absent
+        machine_readable_marking: absent
+  data_practices:
+    publisher_direct_external_network: true
+    telemetry: []
+    third_party_account: optional
+    user_content_sharing: none
+    commercial_features: []
+    sensitive_data_categories: []
+  high_impact_decision_uses: []

@@ -46,7 +46,7 @@ export const groupConceptItems = (conceptShelfItems: FieldItem[], tables: DictTa
     });
 }
 
-export const getIconFromType = (t: Type | undefined): JSX.Element => {
+export const getIconFromType = (t: Type | undefined): React.JSX.Element => {
     switch (t) {
         case Type.Boolean:
             return <BooleanIcon fontSize="inherit" />;
@@ -170,7 +170,7 @@ export const getColumnAlign = (dataType: Type | undefined): 'right' | undefined 
     return undefined;
 };
 
-export const getIconFromDtype = (t: "quantitative" | "nominal" | "ordinal" | "temporal" | "auto"): JSX.Element => {
+export const getIconFromDtype = (t: "quantitative" | "nominal" | "ordinal" | "temporal" | "auto"): React.JSX.Element => {
     switch (t) {
         case "quantitative":
             return <NumericalIcon fontSize="inherit" />;

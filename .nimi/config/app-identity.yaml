@@ -1,0 +1,8 @@
+app_id: io.github.nimiplatform.data-formulator
+display_name: Data Formulator
+version: 0.1.0
+npm_package_name: data-formulator
+cargo_package_name: data-formulator-shell
+native_bundle_identifier: ai.nimi.apps.io.github.nimiplatform.data-formulator
+package_author: Chenglong Wang, Dan Marshall and Microsoft Research contributors
+identity_role: scaffold-generated-authoring-input

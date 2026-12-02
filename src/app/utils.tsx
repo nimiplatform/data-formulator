@@ -8,6 +8,7 @@ import { Channel, Chart, EncodingItem, EncodingMap, FieldItem, FieldSemanticsInf
 import { DictTable } from "../components/ComponentType";
 import { Type } from "../data/types";
 import * as d3 from 'd3';
+import { dataFetch } from '../nimi/transport';
 
 import { assembleVegaLite, type ChartEncoding, type AssembleOptions } from "flint-chart";
 import { getBrowserId } from './identity';
@@ -71,7 +72,6 @@ export function getUrls() {
         LOGS_INFO: `/api/logs/info`,
         LOGS_TAIL: `/api/logs/tail`,
         LOGS_DOWNLOAD: `/api/logs/download`,
-        MODEL_ENDPOINTS: `/api/model-endpoints`,
 
         // Session management
         SESSION_SAVE: `/api/sessions/save`,
@@ -208,14 +208,11 @@ async function _doFetch(
 
         options = { ...options, headers };
 
-        console.log(
-            `[fetchWithIdentity] ${options.method || 'GET'} ${urlString} with headers:`,
-            Object.fromEntries(headers.entries()),
-        );
+
 
     }
 
-    return fetch(url, options);
+    return dataFetch(url, options);
 }
 
 /**
@@ -301,7 +298,7 @@ export function translateBackendOptions(
 import * as vm from 'vm-browserify';
 
 export function usePrevious<T>(value: T): T | undefined {
-    const ref = useRef<T>();
+    const ref = useRef<T>(undefined);
     useEffect(() => {
         ref.current = value;
     });

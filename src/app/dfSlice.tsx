@@ -106,12 +106,6 @@ export interface ModelConfig {
     id: string; // unique identifier for the model / client combination
     endpoint: string;
     model: string;
-    api_key?: string;
-    api_base?: string;
-    api_version?: string;
-    /** Non-sensitive server hint describing how a global model authenticates. */
-    auth_mode?: 'key' | 'azure_identity';
-    /** True for models configured server-side via .env. Their credentials never leave the server. */
     is_global?: boolean;
 }
 
@@ -317,7 +311,7 @@ const initialState: DataFormulatorState = {
     identity: { type: 'browser', id: getBrowserId() },
     globalModels: [],
     models: [],
-    selectedModelId: localStorage.getItem('df_selected_model') || undefined,
+    selectedModelId: undefined,
     testedModels: [],
 
     inputTables: [],
@@ -1097,21 +1091,7 @@ export const dataFormulatorSlice = createSlice({
                 }
             } catch { /* localStorage unavailable */ }
         },
-        addModel: (state, action: PayloadAction<ModelConfig>) => {
-            state.models = [...state.models, action.payload];
-        },
-        updateModel: (state, action: PayloadAction<ModelConfig>) => {
-            state.models = state.models.map(model =>
-                model.id === action.payload.id ? action.payload : model
-            );
-        },
-        removeModel: (state, action: PayloadAction<string>) => {
-            state.models = state.models.filter(model => model.id != action.payload);
-            if (state.selectedModelId == action.payload) {
-                state.selectedModelId = undefined;
-                try { localStorage.removeItem('df_selected_model'); } catch { /* */ }
-            }
-        },
+
         updateModelStatus: (state, action: PayloadAction<{id: string, status: 'ok' | 'error' | 'testing' | 'unknown', message: string}>) => {
             let id = action.payload.id;
             let status = action.payload.status;
@@ -2227,8 +2207,8 @@ export const dataFormulatorSlice = createSlice({
                 if (parentNodeId) report.parentNodeId = parentNodeId;
                 // Once real report text starts streaming, switch the indicator to
                 // the "writing" phase. When generation ends, clear transient state.
-                if (content) report.generatingPhase = 'writing';
-                if (status === 'completed' || status === 'error') {
+                if (report.status === 'generating' && content) report.generatingPhase = 'writing';
+                if (report.status !== 'generating') {
                     report.generatingPhase = undefined;
                     report.inspectionSteps = undefined;
                 }
@@ -2396,7 +2376,7 @@ export const dataFormulatorSlice = createSlice({
             ];
 
             // Auto-select the first global model when nothing is selected.
-            if (state.selectedModelId == undefined && models.length > 0) {
+            if (models.length > 0 && !models.some(m => m.id === state.selectedModelId)) {
                 state.selectedModelId = models[0].id;
             }
         })
@@ -2613,10 +2593,10 @@ export const dfSelectors = {
     ),
     /** All models visible in the UI: global (server-managed) first, then user-added. */
     getAllModels: (state: DataFormulatorState): ModelConfig[] => {
-        return [...(state.globalModels ?? []), ...state.models];
+        return state.globalModels ?? [];
     },
     getActiveModel: (state: DataFormulatorState): ModelConfig | undefined => {
-        const all = [...(state.globalModels ?? []), ...state.models];
+        const all = state.globalModels ?? [];
         return all.find(m => m.id == state.selectedModelId) ?? all[0];
     },
     getEffectiveTableId: (state: DataFormulatorState): string | undefined => {
@@ -2681,7 +2661,7 @@ export const dfSelectors = {
                 seen.add(cur.id);
                 const p: string | undefined = cur.parentNodeId;
                 if (!p) break;
-                const parentTurn = textTurns.find(tt => tt.id === p);
+                const parentTurn: TextTurn | undefined = textTurns.find(tt => tt.id === p);
                 if (parentTurn?.dataOperation || parentTurn?.form) {
                     return { type: 'text', textId: parentTurn.id };
                 }

@@ -1,4 +1,13 @@
 # Set up a local Data Formulator development environment
+
+## Nimi desktop development acceptance, 2026-12-02
+
+The macOS arm64 development registration for `io.github.nimiplatform.data-formulator` version 0.1.0 ran under Nimi Home through `pnpm dev`. Model selection, data loading, analysis, report editing, PNG export and resume used the original Data Formulator UI at its native window size.
+
+- In Movies, the configured OpenAI API model `gpt-6.1-sol` generated a genre bar chart. Counting the shipped Parquet file independently confirmed Drama 789, Comedy 675, Action 420, and 275 missing genres across 3,201 rows.
+- A four-row UTF-8 CSV produced city totals of Shanghai 35 and Hangzhou 15. The user canceled a first run and restarted it explicitly. The final report was edited and exported as a 1266 × 1412 PNG. A separate screenshot of a warehouse table yielded Nanjing 47 and Chengdu 83. Both the edited report and the extracted rows appeared after stopping and resuming the same registration.
+- Node 24.22.3, pnpm 10.34.7, Vite 8.4.1, TypeScript 6.0.3, Electron 45.5.0, App Tools 0.16.0-rc.32, SDK 0.24.0-rc.16, Kit and its Darwin arm64 binding 0.24.0-rc.28, and project-local nimi-coding 0.7.1. The Python 3.11 environment used the frozen uv lock with DuckDB 1.4.4.
+- Frontend tests passed (391). Backend tests passed (2,045) with two skipped tests and one upstream expected failure for Windows-1251 CSV encoding. Storefront inputs passed the local check. Installed desktop packages, Windows, hosted Web-to-PC interaction and public releases have separate acceptance scopes.
 How to set up your local machine.
 
 ## Prerequisites

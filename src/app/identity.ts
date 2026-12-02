@@ -38,7 +38,7 @@ export function generateUUID(): string {
     }
 
     let idx = 0;
-    let randomBytes: Uint8Array | null = null;
+    let randomBytes: Uint8Array<ArrayBuffer> | null = null;
 
     if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
         randomBytes = new Uint8Array(16);

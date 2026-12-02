@@ -8,7 +8,8 @@
  * owned by the server workspace and are removed from IndexedDB during upgrade.
  */
 
-const DB_NAME = 'data-formulator-workspaces';
+import { workspaceStorageKey } from '../nimi/storage-identity';
+const dbName = () => 'data-formulator-workspaces-' + workspaceStorageKey();
 const DB_VERSION = 3;
 const STORE_WORKSPACES = 'workspaces';
 const LEGACY_STORE_TABLE_DATA = 'table_data';
@@ -31,7 +32,7 @@ export interface WorkspaceEntry {
 
 function openDB(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        const request = indexedDB.open(dbName(), DB_VERSION);
         request.onupgradeneeded = () => {
             const db = request.result;
             if (!db.objectStoreNames.contains(STORE_WORKSPACES)) {

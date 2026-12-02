@@ -121,7 +121,7 @@ export const KnowledgePanel: React.FC = () => {
     const charts = useSelector((s: DataFormulatorState) => s.charts);
     const conceptShelfItems = useSelector((s: DataFormulatorState) => s.conceptShelfItems);
     const selectedModelId = useSelector((s: DataFormulatorState) => s.selectedModelId);
-    const allModels = useSelector((s: DataFormulatorState) => [...s.globalModels, ...s.models]);
+    const allModels = useSelector((s: DataFormulatorState) => s.globalModels);
 
     const [searchQuery, setSearchQuery] = useState('');
 
