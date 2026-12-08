@@ -1,15 +1,221 @@
+schema_version: 2
 app_id: io.github.nimiplatform.data-formulator
 public_slug: data-formulator
-display_name: Data Formulator
-version: 0.1.0
-manifest_role: submitted-input
 profile: standalone
+manifest_role: submitted-input
+carriers:
+  - native
+  - web
+surface_tone: light
+access_mode: auth-required
+locales:
+  en:
+    display_name: Data Formulator
+    summary: Import data, explore it with an AI analyst, and follow the charts and calculations in a branching Data Thread.
+  zh:
+    display_name: Data Formulator
+    summary: 导入数据，与 AI 分析助手共同探索。在分析线程中回看图表、核对计算，并从已有结果继续追问。
 app_access:
   - runtime.consume
-  - integration.provide
-  - integration.consume
-capability_contract_refs: [text.generate]
-required_standardized_feature_refs: []
+  - remote.tunnel
+ai_slots:
+  - slot_id: main
+    capability_contract: text.generate
+    label: Analysis Model
+    description: Primary AI analyst model for table exploration, code generation, and chart recommendations.
+    required: true
+remote_access:
+  mode: pc-app-tunnel
+  routes:
+    - path: /api/app-config
+      methods: [GET]
+      kind: http
+    - path: /api/auth/info
+      methods: [GET]
+      kind: http
+    - path: /api/tables/open-workspace
+      methods: [POST]
+      kind: http
+    - path: /api/tables/list-tables
+      methods: [GET]
+      kind: http
+    - path: /api/tables/sample-table
+      methods: [POST]
+      kind: http
+    - path: /api/tables/get-table
+      methods: [GET]
+      kind: http
+    - path: /api/tables/create-table
+      methods: [POST]
+      kind: http
+    - path: /api/tables/parse-file
+      methods: [POST]
+      kind: http
+    - path: /api/tables/sync-table-data
+      methods: [POST]
+      kind: http
+    - path: /api/tables/delete-table
+      methods: [POST]
+      kind: http
+    - path: /api/tables/upload-db-file
+      methods: [POST]
+      kind: http
+    - path: /api/tables/download-db-file
+      methods: [GET]
+      kind: http
+    - path: /api/tables/export-table-csv
+      methods: [POST]
+      kind: http
+    - path: /api/tables/reset-db-file
+      methods: [POST]
+      kind: http
+    - path: /api/tables/analyze
+      methods: [POST]
+      kind: http
+    - path: /api/sessions/save
+      methods: [POST]
+      kind: http
+    - path: /api/sessions/list
+      methods: [GET]
+      kind: http
+    - path: /api/sessions/load
+      methods: [POST]
+      kind: http
+    - path: /api/sessions/delete
+      methods: [POST]
+      kind: http
+    - path: /api/sessions/create
+      methods: [POST]
+      kind: http
+    - path: /api/sessions/rename
+      methods: [POST]
+      kind: http
+    - path: /api/sessions/update-meta
+      methods: [POST]
+      kind: http
+    - path: /api/sessions/export
+      methods: [POST]
+      kind: http
+    - path: /api/sessions/import
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/limits
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/memory/read
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/memory/append
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/memory/rewrite
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/list
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/read
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/write
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/delete
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/search
+      methods: [POST]
+      kind: http
+    - path: /api/knowledge/distill-workflow
+      methods: [POST]
+      kind: http
+    - path: /api/agent/data-operation-preview
+      methods: [POST]
+      kind: http
+    - path: /api/agent/list-global-models
+      methods: [GET, POST]
+      kind: http
+    - path: /api/agent/check-available-models
+      methods: [GET, POST]
+      kind: http
+    - path: /api/agent/process-data-on-load
+      methods: [POST]
+      kind: http
+    - path: /api/agent/sort-data
+      methods: [POST]
+      kind: http
+    - path: /api/agent/derive-starter-questions
+      methods: [POST]
+      kind: http
+    - path: /api/agent/analyst-streaming
+      methods: [POST]
+      kind: http
+    - path: /api/agent/code-expl
+      methods: [POST]
+      kind: http
+    - path: /api/agent/refresh-derived-data
+      methods: [POST]
+      kind: http
+    - path: /api/agent/workspace-name
+      methods: [POST]
+      kind: http
+    - path: /api/agent/nl-to-filter
+      methods: [POST]
+      kind: http
+    - path: /api/agent/classify-chart-intent
+      methods: [POST]
+      kind: http
+    - path: /api/agent/chart-restyle
+      methods: [POST]
+      kind: http
+    - path: /api/agent/workspace/scratch/upload
+      methods: [POST]
+      kind: http
+    - path: /api/agent/data-loading-chat
+      methods: [POST]
+      kind: http
+    - path: /api/connectors
+      methods: [GET]
+      kind: http
+    - path: /api/data-loaders
+      methods: [GET]
+      kind: http
+    - path: /api/connectors/get-status
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/get-catalog
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/get-catalog-tree
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/get-catalog-progress
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/get-cached-catalog-tree
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/search-catalog
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/preview-data
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/import-data
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/refresh-data
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/column-values
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/import-group
+      methods: [POST]
+      kind: http
+    - path: /api/connectors/sync-catalog-metadata
+      methods: [POST]
+      kind: http
 local_development:
   electron:
     renderer_origin: http://127.0.0.1:1498
@@ -32,9 +238,21 @@ storage_policy:
     - path_pattern: '%APPDATA%/Data Formulator/workspaces/'
       purpose: Local datasets, workspaces, sessions and reports on Windows
       expected_size_band: Varies with imported datasets
+build:
+  output_dir: dist-web
+  build_command: pnpm run build:web
+  test_command: pnpm run test:app
+  targets:
+    windows-x86_64:
+      payload_path: dist-electron-package/data-formulator-shell-win32-x64
+      runtime_entry: payload/data-formulator-shell.exe
+      build_command: pnpm run build:electron:production
+    macos-aarch64:
+      payload_path: dist-electron-package/data-formulator-shell-darwin-arm64
+      runtime_entry: payload/data-formulator-shell.app/Contents/MacOS/data-formulator-shell
+      build_command: pnpm run build:electron:production
 metadata:
   author: Chenglong Wang, Dan Marshall and Microsoft Research contributors
-  summary: Explore tables, branch an analysis, visualize comparisons and export a report.
   icon: public/data-formulator-logo-512.png
   release_notes: CHANGELOG.md
   homepage_url: https://github.com/nimiplatform/data-formulator
@@ -50,29 +268,24 @@ metadata:
       surface_tone: light
     locales:
       en:
-        display_name: Data Formulator
         tagline: Ask questions of a table and compare the answers visually.
-        summary: Import data, explore it with an AI analyst, and follow the charts and calculations in a branching Data Thread.
-        introduction_file: NIMI_APP.md
         highlights:
           - id: chart
             title: Check a chart against the numbers
             description: Ask for a comparison, then inspect the result table and its chart together.
-            showcase_id: analysis
+            showcase_id: ratings
           - id: followup
             title: Revisit a line of analysis
             description: Open a previous result to explore a new question or write a report.
             showcase_id: threads
       zh:
-        display_name: Data Formulator
         tagline: 从一张表开始提问，用图表比较答案。
-        summary: 导入数据，与 AI 分析助手共同探索。在分析线程中回看图表、核对计算，并从已有结果继续追问。
         introduction_file: NIMI_APP.zh.md
         highlights:
           - id: chart
             title: 对照图表和数值
             description: 提出一个比较问题，同时查看结果表和图表，核对每组数据。
-            showcase_id: analysis
+            showcase_id: ratings
           - id: followup
             title: 从已有结果继续探索
             description: 打开之前的分析记录，追问新的问题，或将发现写成报告。
@@ -83,9 +296,17 @@ metadata:
         alt: { en: Data Formulator with a movie genre analysis, zh: Data Formulator 电影类型分析界面 }
       hero_banner:
         default: assets/storefront/hero.png
-        focal_point: { x: 0.65, y: 0.5 }
-        alt: { en: Movies workspace with branching data threads and a report, zh: 电影工作区中的分析线程和报告 }
+        focal_point: { x: 0.76, y: 0.52 }
+        alt: { en: Teal glass columns and copper threads beside an amber flame, zh: 深色背景上的青绿色柱列、铜色连线与琥珀色火焰 }
       showcase:
+        - id: ratings
+          kind: poster
+          target_carrier: hosted-web
+          is_fictional_sample: false
+          title: { en: Compare movie ratings, zh: 比较电影分级 }
+          caption: { en: A browser analysis of the Movies sample shows the rating counts in a chart and a table., zh: 在浏览器分析电影示例，查看各分级的影片数量，并用结果表核对柱状图。 }
+          default: assets/storefront/ratings.png
+          alt: { en: The Movies analysis thread beside a chart and a seven-row rating table., zh: 电影分析线程右侧显示分级统计柱状图及七行结果表。 }
         - id: analysis
           kind: poster
           target_carrier: desktop
