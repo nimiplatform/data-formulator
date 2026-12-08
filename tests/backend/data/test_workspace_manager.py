@@ -167,6 +167,20 @@ class TestSessionState:
         )
         assert meta["displayName"] == "Some Name"
 
+    def test_autosave_from_open_client_preserves_workspace_rename(self, manager):
+        manager.create_workspace("ws")
+        manager.save_session_state("ws", {"activeWorkspace": {"id": "ws", "displayName": "Movies"}})
+        other_client = manager.load_session_state("ws")
+        manager.update_display_name("ws", "Film review")
+
+        other_client["charts"] = [{"id": "profit"}]
+        manager.save_session_state("ws", other_client)
+
+        assert manager.list_workspaces()[0]["display_name"] == "Film review"
+        restored = manager.load_session_state("ws")
+        assert restored["activeWorkspace"]["displayName"] == "Film review"
+        assert restored["charts"] == [{"id": "profit"}]
+
     def test_save_to_nonexistent_workspace_raises(self, manager):
         with pytest.raises(ValueError, match="does not exist"):
             manager.save_session_state("nope", {"tables": []})

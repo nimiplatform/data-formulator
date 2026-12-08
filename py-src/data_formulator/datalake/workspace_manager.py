@@ -23,6 +23,7 @@ from typing import Optional
 from werkzeug.utils import secure_filename
 
 from data_formulator.datalake.workspace import Workspace
+from data_formulator.datalake.workspace_metadata import WorkspaceLock
 
 logger = logging.getLogger(__name__)
 
@@ -443,36 +444,22 @@ class WorkspaceManager:
         even when the workspace is not currently open in the frontend.
         """
         safe = self._safe_id(workspace_id)
-        meta_file = self._root / safe / WORKSPACE_META_FILENAME
-        if not meta_file.exists():
-            self._write_meta(workspace_id, display_name)
-        else:
-            try:
-                meta = json.loads(meta_file.read_text(encoding="utf-8"))
-            except Exception:
-                meta = {}
+        ws_dir = self._root / safe
+        with WorkspaceLock(ws_dir):
+            meta = self._ensure_meta(workspace_id)
             meta["displayName"] = display_name
             meta["updatedAt"] = datetime.now(tz=timezone.utc).isoformat()
             # Naming a session is a deliberate act — it stops being provisional.
             meta.pop("provisional", None)
-            meta_file.write_text(
+            (ws_dir / WORKSPACE_META_FILENAME).write_text(
                 json.dumps(meta, ensure_ascii=False), encoding="utf-8",
             )
-
-        # Write-through: patch session_state.json if it exists
-        state_file = self._root / safe / SESSION_STATE_FILENAME
-        if state_file.exists():
-            try:
-                state = json.loads(state_file.read_text(encoding="utf-8"))
-                aw = state.get("activeWorkspace")
-                if isinstance(aw, dict):
-                    aw["displayName"] = display_name
-                    state_file.write_text(
-                        json.dumps(state, default=str, ensure_ascii=False),
-                        encoding="utf-8",
-                    )
-            except Exception:
-                pass  # best-effort; next auto-save will sync
+            state = self.load_session_state(workspace_id)
+            if state is not None and isinstance(state.get("activeWorkspace"), dict):
+                state["activeWorkspace"]["displayName"] = display_name
+                (ws_dir / SESSION_STATE_FILENAME).write_text(
+                    json.dumps(state, default=str, ensure_ascii=False), encoding="utf-8",
+                )
 
     # ── Session state persistence ────────────────────────────────────
 
@@ -489,20 +476,24 @@ class WorkspaceManager:
             raise ValueError(f"Workspace '{workspace_id}' does not exist")
 
         clean_state = _strip_sensitive(state)
-        state_file = ws_dir / SESSION_STATE_FILENAME
-        state_file.write_text(
-            json.dumps(clean_state, default=str, ensure_ascii=False),
-            encoding="utf-8",
-        )
-
         aw = clean_state.get("activeWorkspace")
-        dn = aw["displayName"] if isinstance(aw, dict) and aw.get("displayName") else workspace_id
+        display_name = aw["displayName"] if isinstance(aw, dict) and aw.get("displayName") else workspace_id
         tables = clean_state.get("tables")
         tc = len(tables) if isinstance(tables, list) else None
         charts = clean_state.get("charts")
         cc = len(charts) if isinstance(charts, list) else None
-        # Saving state is the moment a session stops being provisional.
-        self._write_meta(workspace_id, dn, table_count=tc, chart_count=cc)
+        with WorkspaceLock(ws_dir):
+            # The first save supplies the title. Subsequent clients may have an
+            # older title in their open state after another client renamed it.
+            if (ws_dir / WORKSPACE_META_FILENAME).exists():
+                meta = self._ensure_meta(workspace_id)
+                if not meta.get("provisional"):
+                    display_name = meta.get("displayName") or display_name
+            if isinstance(aw, dict):
+                clean_state["activeWorkspace"] = {**aw, "displayName": display_name}
+            state_file = ws_dir / SESSION_STATE_FILENAME
+            state_file.write_text(json.dumps(clean_state, default=str, ensure_ascii=False), encoding="utf-8")
+            self._write_meta(workspace_id, display_name, table_count=tc, chart_count=cc)
 
         logger.debug(f"Saved session state to {state_file}")
 
