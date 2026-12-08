@@ -85,6 +85,7 @@ import { DictTable } from '../components/ComponentType';
 import { AppDispatch } from './store';
 import dfLogo from '../assets/df-logo.svg';
 import { AnvilLoader } from '../components/AnvilLoader';
+declare const __DATA_FORMULATOR_WEB__: boolean;
 import { ModelSelectionButton } from '../views/ModelSelectionDialog';
 import { LogViewerDialog } from '../views/LogViewerDialog';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
@@ -1056,7 +1057,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 
 const AppShell: FC = () => {
     const dispatch = useDispatch<AppDispatch>();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const location = useLocation();
     const [searchParams, setSearchParams] = useSearchParams();
     const viewMode = useSelector((state: DataFormulatorState) => state.viewMode);
@@ -1114,7 +1115,7 @@ const AppShell: FC = () => {
             '& > *': {
                 minWidth: shellMinWidth,
                 minHeight: `${MIN_SUPPORTED.height}px`,
-                '@media (max-width: 700px)': {
+                [__DATA_FORMULATOR_WEB__ ? '@media (max-width: 1023px)' : '@media (max-width: 700px)']: {
                     minWidth: 0,
                 },
             },
@@ -1368,6 +1369,7 @@ const AppShell: FC = () => {
                             </Box>
                         )}
                         <AuthButton />
+                        <nimi-status-pill variant={isCompactToolbar ? 'compact' : 'pill'} align="end" />
                     </Toolbar>
                 </AppBar>
                 <Box sx={{ flex: 1, minHeight: 0, overflow: 'hidden', '& > div': { height: '100%' } }}>

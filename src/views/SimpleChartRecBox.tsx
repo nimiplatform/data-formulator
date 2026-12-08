@@ -1,3 +1,4 @@
+import { WorkspaceConnection } from '../nimi/workspace-connection';
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
@@ -203,6 +204,7 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
     const starterQuestionsStatus = useSelector((state: DataFormulatorState) => state.starterQuestionsStatus);    const conceptShelfItems = useSelector((state: DataFormulatorState) => state.conceptShelfItems);
     const config = useSelector((state: DataFormulatorState) => state.config);
     const activeModel = useSelector(dfSelectors.getActiveModel);
+    const connected = React.useContext(WorkspaceConnection);
     const workspaceReadOnly = useSelector((state: DataFormulatorState) => state.activeWorkspace?.readOnly === true);
     const draftNodes = useSelector((state: DataFormulatorState) => state.draftNodes);
     // Text turns (clarify / explain / delegate) — design-docs/41. The focused
@@ -1754,6 +1756,7 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
 
     // ── Unified submit handler ───────────────────────────────────────
     const submitChat = useCallback((prompt: string, clarificationCtx?: any, displayPrompt?: string) => {
+        if (!connected) return;
         if (clarificationCtx) {
             // Build the structured response payload. The backend assembles
             // the final LLM-facing text ("Selected answers: 1. xxx; 2. yyy\n
@@ -1793,7 +1796,7 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
             return;
         }
         exploreFromChat(prompt, undefined, displayPrompt);
-    }, [exploreFromChat, clarificationQuestions, clarifyAnswers, focusedId, textTurns, dispatch]);
+    }, [connected, exploreFromChat, clarificationQuestions, clarifyAnswers, focusedId, textTurns, dispatch]);
 
     // Replay a workflow: the KnowledgePanel fires `df-replay-workflow`
     // with a prompt describing the captured workflow; we hand it straight to
@@ -1876,11 +1879,11 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
     // means there's nothing to send beyond clicks; the user must either
     // click the remaining options (which auto-submits) or type something.
     const canSend = React.useMemo(() => {
-        if (workspaceReadOnly) return false;
+        if (!connected || workspaceReadOnly) return false;
         // No tables yet: the first ask is how data gets here.
         if (!focusedTableId && tables.length > 0) return false;
         return chatPrompt.trim().length > 0;
-    }, [chatPrompt, focusedTableId, tables.length, workspaceReadOnly]);
+    }, [chatPrompt, focusedTableId, tables.length, workspaceReadOnly, connected]);
 
     // A prompt seeded from the landing box: send it once the chat is idle.
     // The ref makes this one-shot even if the effect is double-invoked before
@@ -2422,7 +2425,7 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
                                     size="small"
                                     sx={{ p: 0.5, color: theme.palette.text.secondary }}
                                     aria-label={t('chartRec.generateReport')}
-                                    disabled={!focusedTableId || isChatFormulating || !!pendingClarification}
+                                    disabled={!connected || !focusedTableId || isChatFormulating || !!pendingClarification}
                                     onClick={() => submitChat(t('chartRec.reportPrompt'), undefined, t('chartRec.askedForReport'))}
                                 >
                                     <EditOutlinedIcon sx={{ fontSize: iconVar.lg }} />
@@ -2435,7 +2438,7 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
                                     size="small"
                                     sx={{ p: 0.5, color: theme.palette.primary.main }}
                                     aria-label={t('chartRec.getIdeaSuggestions')}
-                                    disabled={!focusedTableId || isChatFormulating || !!pendingClarification}
+                                    disabled={!connected || !focusedTableId || isChatFormulating || !!pendingClarification}
                                     onClick={() => submitChat(t('chartRec.exploreIdeasPrompt'), undefined, t('chartRec.askedForRecommendations'))}
                                 >
                                     <TipsAndUpdatesIcon sx={{ fontSize: iconVar.lg }} />

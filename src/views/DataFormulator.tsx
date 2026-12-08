@@ -1,3 +1,4 @@
+declare const __DATA_FORMULATOR_WEB__: boolean;
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
@@ -495,7 +496,7 @@ export const DataFormulatorFC = ({ }) => {
     const paneSizesRef = useRef<number[]>([]);
 
     const { widthClass, tokens } = useLayout();
-    const isPhone = useMediaQuery('(max-width:699px)');
+    const isPhone = useMediaQuery(__DATA_FORMULATOR_WEB__ ? '(max-width:1023px)' : '(max-width:699px)');
     const [phonePane, setPhonePane] = useState<'thread' | 'canvas'>('thread');
     const { width: splitWidth } = useContainerSize(containerRef);
 

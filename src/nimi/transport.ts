@@ -1,6 +1,9 @@
-import { invokeShell } from '@nimiplatform/kit/shell/renderer/bridge';
-import type { NimiAppScope } from '@nimiplatform/kit/core/app-session';
-import { bindWorkspaceScope, connectWorkspace, workspaceFetch } from './web-transport';
+import type { NimiAppScope } from '@nimiplatform/app-shell';
+
+export interface DesktopWorkspaceHost {
+  readonly requestWorkspace: () => Promise<{ apiUrl: string }>;
+  readonly cancelRequest: (id: string) => Promise<unknown>;
+}
 
 let scope: NimiAppScope | null = null;
 let dispatch: ((url: string, options?: RequestInit) => Promise<Response>) | undefined;
@@ -8,18 +11,27 @@ let dispatch: ((url: string, options?: RequestInit) => Promise<Response>) | unde
 export function detachWorkspace() {
   scope = null;
   dispatch = undefined;
-  bindWorkspaceScope(null);
 }
 
-export async function attachWorkspace(current: NimiAppScope, web: boolean) {
+export async function attachWorkspace(
+  current: NimiAppScope,
+  web: boolean,
+  desktopHost?: DesktopWorkspaceHost,
+) {
   scope = current;
-  bindWorkspaceScope(web ? current : null);
   if (web) {
-    await connectWorkspace();
     current.signal.throwIfAborted();
-    dispatch = workspaceFetch;
+    dispatch = async (url, options = {}) => {
+      const signal = options.signal ? AbortSignal.any([current.signal, options.signal]) : current.signal;
+      signal.throwIfAborted();
+      const headers = new Headers(options.headers);
+      headers.delete('X-Identity-Id');
+      headers.delete('Authorization');
+      return await fetch(url, { ...options, headers, signal });
+    };
   } else {
-    const { apiUrl } = await invokeShell<{ apiUrl: string }>('workspace.open', {});
+    if (!desktopHost) throw new Error('Desktop workspace bridge is unavailable.');
+    const { apiUrl } = await desktopHost.requestWorkspace();
     current.signal.throwIfAborted();
     dispatch = async (url, options = {}) => {
       const signal = options.signal ? AbortSignal.any([current.signal, options.signal]) : current.signal;
@@ -28,11 +40,17 @@ export async function attachWorkspace(current: NimiAppScope, web: boolean) {
       const headers = new Headers(options.headers);
       headers.delete('X-Identity-Id');
       headers.set('X-DF-Request', id);
-      const cancel = () => { if (!current.signal.aborted) void invokeShell('workspace.cancel', { id }).catch(() => undefined); };
+      const cancel = () => {
+        if (!current.signal.aborted) {
+          void desktopHost.cancelRequest(id).catch(() => undefined);
+        }
+      };
       options.signal?.addEventListener('abort', cancel, { once: true });
       try {
         return await fetch(apiUrl + url, { ...options, headers, signal });
-      } catch (error) { options.signal?.removeEventListener('abort', cancel); throw error; }
+      } finally {
+        options.signal?.removeEventListener('abort', cancel);
+      }
     };
   }
 }

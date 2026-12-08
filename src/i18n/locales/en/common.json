@@ -1,4 +1,5 @@
 {
+  "mobile": { "thread": "Thread", "canvas": "Canvas" },
   "app": {
     "name": "Data Formulator",
     "loading": "Loading...",

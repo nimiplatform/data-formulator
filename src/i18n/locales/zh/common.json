@@ -1,4 +1,5 @@
 {
+  "mobile": { "thread": "分析线程", "canvas": "图表" },
   "app": {
     "name": "Data Formulator",
     "loading": "加载中...",
