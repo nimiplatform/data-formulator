@@ -1,8 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
+import { parseAppManifestV2, projectShellBootstrapFromManifest } from '@nimiplatform/app-tools/vite';
+
+const dataFormulatorShellBootstrap = projectShellBootstrapFromManifest(
+  parseAppManifestV2(readFileSync(path.resolve(__dirname, 'nimi.app.yaml'), 'utf8')),
+  { carrier: 'native' },
+);
 
 export default defineConfig({
+  define: {
+    __NIMI_APP_SHELL_BOOTSTRAP__: JSON.stringify(dataFormulatorShellBootstrap),
+  },
   plugins: [react()],
   resolve: {
     alias: {
