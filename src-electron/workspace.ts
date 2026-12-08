@@ -4,8 +4,10 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { asNimiError } from '@nimiplatform/sdk';
-import type { NimiLocalAppTextTurnInput } from '@nimiplatform/sdk/app';
+import type { NimiLocalAppTextTurnSpecInput } from '@nimiplatform/sdk/app';
 import type { NimiElectronAppBusinessServices } from '@nimiplatform/kit/shell/electron/main';
+
+const PRIMARY_AI_SLOT = 'main';
 
 export class Workspace {
   readonly token = randomBytes(32).toString('hex');
@@ -69,7 +71,7 @@ export class Workspace {
     });
   }
 
-  private async dispatch(operation: string, input: NimiLocalAppTextTurnInput, signal: AbortSignal, emit: (event: unknown) => void) {
+  private async dispatch(operation: string, input: NimiLocalAppTextTurnSpecInput, signal: AbortSignal, emit: (event: unknown) => void) {
     if (operation === 'analysis.image') {
       const { dataUrl } = input as unknown as { dataUrl: unknown };
       if (typeof dataUrl !== 'string') throw new Error('Missing image data');
@@ -82,19 +84,25 @@ export class Workspace {
       return { type: 'artifact-ref', artifactId: result.artifactId, mediaType: mimeType };
     }
     if (operation === 'analysis.models') {
-      const config = await this.services.aiConfig.get();
+      const config = await this.services.aiConfig.get({ slotId: PRIMARY_AI_SLOT });
       const slot = config.effectiveSelections.find(s => s.capabilityContract === 'text.generate');
       return slot ? [{ id: 'text.generate', endpoint: 'nimi', model: 'Nimi', is_global: true,
         status: slot.state === 'ready' ? 'connected' : 'unavailable', error: slot.reasons.join(', ') }] : [];
     }
     if (operation === 'analysis.complete') {
-      const result = await this.services.ai.scenario.execute({ ...input, type: 'text-generate' }, { signal });
+      const result = await this.services.ai.scenario.execute(
+        { ...input, type: 'text-generate' },
+        { signal, selection: { slotId: PRIMARY_AI_SLOT } },
+      );
       signal.throwIfAborted();
       if (result.output.type !== 'text-generate') throw new Error('Unexpected analysis response');
       return result.output;
     }
     if (operation !== 'analysis.stream') throw new Error('Unknown workspace operation');
-    const stream = await this.services.ai.text.streamTurn(input);
+    const stream = await this.services.ai.text.streamTurn({
+      ...input,
+      selection: { slotId: PRIMARY_AI_SLOT },
+    });
     const cancel = () => { void stream.cancel(); };
     signal.addEventListener('abort', cancel, { once: true });
     try {
@@ -114,9 +122,41 @@ export class Workspace {
     for (const entry of this.calls.values()) if (entry.task === task) entry.controller.abort();
   }
 
-  stop() {
+  stop(): Promise<void> {
     this.lifetime.abort();
     for (const entry of this.calls.values()) entry.controller.abort();
-    this.child?.kill();
+    const child = this.child;
+    this.child = undefined;
+    if (!child || child.exitCode !== null || child.signalCode !== null) {
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(forceTimer);
+        clearTimeout(giveUpTimer);
+        resolve();
+      };
+      child.once('exit', finish);
+      child.once('close', finish);
+      child.once('error', finish);
+      const forceTimer = setTimeout(() => {
+        if (!settled && child.exitCode === null && child.signalCode === null) {
+          try {
+            child.kill('SIGKILL');
+          } catch {
+            // ignore if already exited
+          }
+        }
+      }, 1500);
+      const giveUpTimer = setTimeout(finish, 3000);
+      try {
+        child.kill();
+      } catch {
+        finish();
+      }
+    });
   }
 }

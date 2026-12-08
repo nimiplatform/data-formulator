@@ -7,11 +7,23 @@ import sys
 from werkzeug.serving import make_server
 
 
+def open_host_streams():
+    reader, writer = sys.stdin, sys.stdout
+    if sys.platform == "win32":
+        # Windows native libraries and spawned Python processes probe standard
+        # input and write diagnostics to standard output. Keep both off the RPC pipes.
+        reader = os.fdopen(os.dup(reader.fileno()), encoding="utf-8")
+        writer = os.fdopen(os.dup(writer.fileno()), "w", encoding="utf-8")
+        with open(os.devnull) as empty:
+            os.dup2(empty.fileno(), sys.stdin.fileno())
+        os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+    sys.stdout = sys.stderr
+    return reader, writer
+
+
 def main():
     from data_formulator import nimi_pipe
-    writer = sys.stdout
-    sys.stdout = sys.stderr
-    nimi_pipe.channel = nimi_pipe.HostChannel(sys.stdin, writer)
+    nimi_pipe.channel = nimi_pipe.HostChannel(*open_host_streams())
     from data_formulator.app import app, configure_logging
     configure_logging()
     upstream = app.wsgi_app
