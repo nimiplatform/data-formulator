@@ -27,7 +27,6 @@ import {
     useMediaQuery,
     alpha,
     Backdrop,
-    Link,
     Select,
     MenuItem,
     TextField,
@@ -57,11 +56,10 @@ import { useContainerSize, useLayout } from '../app/LayoutProvider';
 
 import dfLogo from '../assets/df-logo.svg';
 import exampleImageTable from "../assets/example-image-table.png";
-import { ModelSelectionButton } from './ModelSelectionDialog';
+import { getNimiShell } from '@nimiplatform/app-shell';
 import { UnifiedDataUploadDialog, UploadTabType, DataLoadMenu, ConnectorInstance } from './UnifiedDataUploadDialog';
 import { ReportView } from './ReportView';
 import { DataSourceSidebar } from './DataSourceSidebar';
-import GitHubIcon from '@mui/icons-material/GitHub';
 import { ExampleSession, exampleSessions, ExampleSessionCard, fetchExampleSessions } from './ExampleSessions';
 import { useDataRefresh, useDerivedTableRefresh } from '../app/useDataRefresh';
 import { useTranslation } from 'react-i18next';
@@ -104,8 +102,7 @@ export const DataFormulatorFC = ({ }) => {
     const activeWorkspace = useSelector((state: DataFormulatorState) => state.activeWorkspace);
     const canvasTarget = useSelector(dfSelectors.selectCanvasTarget);
     const [canvasClosing, setCanvasClosing] = useState(false);
-    const models = useSelector(dfSelectors.getAllModels);
-    const selectedModelId = useSelector((state: DataFormulatorState) => state.selectedModelId);
+    const activeModel = useSelector(dfSelectors.getActiveModel);
     const viewMode = useSelector((state: DataFormulatorState) => state.viewMode);
     const serverConfig = useSelector((state: DataFormulatorState) => state.serverConfig);
     const identityKey = useSelector((state: DataFormulatorState) => `${state.identity.type}:${state.identity.id}`);
@@ -466,15 +463,6 @@ export const DataFormulatorFC = ({ }) => {
         };
     }, []);
 
-    useEffect(() => {
-        // Auto-select the first available model when none is selected.
-        // No connectivity check on load — errors surface on first use,
-        // and the user can manually test via the model selection dialog.
-        if (selectedModelId === undefined && models.length > 0) {
-            dispatch(dfActions.selectModel(models[0].id));
-        }
-    }, [dispatch, models, selectedModelId]);
-
     const visPaneMain = (
         <Box sx={{ width: "100%", height: "100%", overflow: "hidden", display: "flex", flexDirection: "row" }}>
             <VisualizationViewFC />
@@ -821,90 +809,16 @@ export const DataFormulatorFC = ({ }) => {
                 {t('landing.tagline')}
             </Typography>
 
-            {/* Hosted-demo notice — borderless strip (it's prose, not a
-                button) placed before the Import Data section. The rocket
-                gets a quiet lift to add a touch of life. */}
+            {!activeModel && (
+                <Typography component="div" color="text.secondary" sx={{ mt: 2 }}>
+                    {t('landing.modelTip')}{' '}
+                    <Button size="small" onClick={() => getNimiShell()?.openModelDrawer('main')}>
+                        {t('landing.chooseModel')}
+                    </Button>
+                </Typography>
+            )}
             {serverConfig.DISABLE_DATA_CONNECTORS && (
-                <Box
-                    sx={{
-                        mt: 2,
-                        mx: 'auto',
-                        maxWidth: 760,
-                        textAlign: 'left',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1.25,
-                        px: 0.5,
-                        py: 0.5,
-                        // Sparkle emoji twinkle. Modern browsers' filter:
-                        // drop-shadow honours the emoji's alpha channel,
-                        // so a small-radius shadow hugs the actual glyph
-                        // outline rather than a square box. We keep the
-                        // radius tight (1–2px) and the alpha modest so
-                        // the halo reads as a glow on the sparkle, not
-                        // a rectangle behind it.
-                        '& .df-sparkle': {
-                            display: 'inline-block',
-                            fontSize: textVar.xxl,
-                            lineHeight: 1,
-                            animation: 'df-sparkle-twinkle 3.6s ease-in-out infinite',
-                            transformOrigin: 'center',
-                        },
-                        '@keyframes df-sparkle-twinkle': {
-                            '0%, 100%': {
-                                transform: 'scale(1) rotate(0deg)',
-                                filter: 'drop-shadow(0 0 0 rgba(255,200,80,0))',
-                            },
-                            '40%': {
-                                transform: 'scale(1.2) rotate(20deg)',
-                                filter: 'drop-shadow(0 0 2px rgba(255,200,80,0.85)) drop-shadow(0 0 1px rgba(255,180,40,0.6))',
-                            },
-                            '60%': {
-                                transform: 'scale(1.05) rotate(-10deg)',
-                                filter: 'drop-shadow(0 0 1px rgba(255,200,80,0.5))',
-                            },
-                        },
-                    }}
-                >
-                    <Box
-                        component="span"
-                        className="df-sparkle"
-                        role="img"
-                        aria-label="sparkles"
-                        sx={{ flexShrink: 0 }}
-                    >
-                        ✨
-                    </Box>
-                    <Typography
-                        variant="caption"
-                        sx={{ color: 'text.secondary', fontSize: textVar.sm, lineHeight: 1.5, flex: 1 }}
-                    >
-                        {t('landing.demoBannerBody', {
-                            defaultValue:
-                                'This is a demo site! Try the examples below or upload files. To work with large datasets, connect to databases, link local folders, create persisted analysis sessions, use custom models, and manage users, check the ',
-                        })}
-                        <Link
-                            href="https://github.com/microsoft/data-formulator"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            underline="hover"
-                            sx={{
-                                color: 'primary.main',
-                                '&:hover': { color: 'primary.dark' },
-                            }}
-                        >
-                            <GitHubIcon
-                                sx={{
-                                    fontSize: '1em',
-                                    verticalAlign: '-0.15em',
-                                    mr: 0.4,
-                                }}
-                            />
-                            {t('landing.demoBannerCta', { defaultValue: 'installation guide' })}
-                        </Link>
-                        {t('landing.demoBannerSuffix', { defaultValue: '.' })}
-                    </Typography>
-                </Box>
+                <Typography color="text.secondary" sx={{ mt: 1 }}>{t('landing.localImport')}</Typography>
             )}
 
             <Box sx={{ mt: 3.5 }}>
@@ -1170,32 +1084,6 @@ export const DataFormulatorFC = ({ }) => {
                         sx={{ width: '100%' }}
                     />
                 </Backdrop>
-                {selectedModelId == undefined && (
-                    <Box sx={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        backgroundColor: alpha(theme.palette.background.default, 0.85),
-                        backdropFilter: 'blur(4px)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        zIndex: 1000,
-                    }}>
-                        <Box sx={{margin:'auto', pb: '5%', display: "flex", flexDirection: "column", textAlign: "center"}}>
-                            <Box component="img" sx={{  width: 196, margin: "auto" }} alt="Data Formulator logo" src={dfLogo} fetchPriority="high" />
-                            <Typography variant="h3" sx={{marginTop: "20px", fontWeight: 200, letterSpacing: '0.05em'}}>
-                                {toolName}
-                            </Typography>
-                            <Typography variant="h4" sx={{mt: 3, fontSize: 28, letterSpacing: '0.02em'}}>
-                                {t('landing.firstSelectModelPrefix')} <ModelSelectionButton appearance="inline" />
-                            </Typography>
-                            <Typography color="text.secondary" variant="body1" sx={{mt: 2, width: 600}}>{t('landing.modelTip')}</Typography>
-                        </Box>
-                        {footer}
-                    </Box>
-                )}
             </DndProvider>
         </Box>);
 }

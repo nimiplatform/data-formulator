@@ -71,24 +71,6 @@ function WorkspaceView({
 
   return (
     <>
-      {!attached && (
-        <header className="df-access-bar">
-          <div className="df-access-brand">
-            <span>Data Formulator</span>
-          </div>
-          <div className="df-access-controls">
-            <nimi-model-pill slot-id="main" />
-            <nimi-status-pill variant="pill" align="end" />
-          </div>
-        </header>
-      )}
-      {web && attached && !scope && (
-        <p className="df-reconnecting" role="status">
-          {zh
-            ? '正在重新连接主电脑。可以继续编辑，连接恢复后可提交分析。'
-            : 'Reconnecting to your PC. Keep editing and submit the analysis when connected.'}
-        </p>
-      )}
       {error && (
         <section role="alert" className="df-status">
           <p>{error}</p>
@@ -105,11 +87,7 @@ function WorkspaceView({
         </WorkspaceConnection.Provider>
       ) : !error ? (
         <p role="status" className="df-status">
-          {!scope
-            ? (zh
-                ? (web ? '请先通过 Nimi 账号连接你的主电脑工作区…' : '正在等待 Nimi 本地运行时连接…')
-                : (web ? 'Sign in and connect to your primary PC workspace…' : 'Waiting for Nimi local runtime…'))
-            : (zh ? '正在打开数据工作区…' : 'Opening your data workspace…')}
+          {zh ? '正在打开数据工作区…' : 'Opening your data workspace…'}
         </p>
       ) : null}
     </>

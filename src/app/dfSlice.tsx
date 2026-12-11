@@ -806,9 +806,7 @@ export const fetchCodeExpl = createAsyncThunk(
     }
 );
 
-/** Fast fetch: returns the list of server-configured models instantly (no
- *  connectivity check).  The UI renders them immediately with a "testing"
- *  spinner so the admin can see every configured model right away. */
+// The workspace reports the current analysis slot and its readiness in a single response.
 export const fetchGlobalModelList = createAsyncThunk(
     "dataFormulatorSlice/fetchGlobalModelList",
     async () => {
@@ -2359,26 +2357,9 @@ export const dataFormulatorSlice = createSlice({
             replaceStoredTable(state, table);
         })
         .addCase(fetchGlobalModelList.fulfilled, (state, action) => {
-            // Populate globalModels so the UI renders every configured model
-            // immediately. Server-configured models are trusted by default:
-            // they start as "unknown" and are selectable without a connectivity
-            // check. Users can click "Test" to verify manually if they want.
-            const models: ModelConfig[] = action.payload;
-            state.globalModels = models;
-
-            // Reset stale global model statuses on every app start so a previous
-            // session's "ok"/"error" doesn't linger. User-added model test
-            // results are preserved.
-            const globalIds = new Set(models.map(m => m.id));
-            state.testedModels = [
-                ...models.map(m => ({ id: m.id, status: 'unknown' as const, message: '' })),
-                ...state.testedModels.filter(t => !globalIds.has(t.id)),
-            ];
-
-            // Auto-select the first global model when nothing is selected.
-            if (models.length > 0 && !models.some(m => m.id === state.selectedModelId)) {
-                state.selectedModelId = models[0].id;
-            }
+            const models: (ModelConfig & { status: string })[] = action.payload;
+            state.globalModels = models.filter(model => model.status === 'connected');
+            state.selectedModelId = state.globalModels[0]?.id;
         })
         .addCase(fetchGlobalModelList.rejected, (state, action) => {
             if (action.error?.name !== 'AbortError') {
@@ -2591,7 +2572,7 @@ export const dfSelectors = {
         && state.analystChatPending == null
         && state.dataLoadingChatPending == null
     ),
-    /** All models visible in the UI: global (server-managed) first, then user-added. */
+    /** Analysis models supplied by the current workspace. */
     getAllModels: (state: DataFormulatorState): ModelConfig[] => {
         return state.globalModels ?? [];
     },

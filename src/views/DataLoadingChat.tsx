@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+import { getNimiShell } from '@nimiplatform/app-shell';
 import * as React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import Markdown from 'react-markdown';
@@ -1392,6 +1393,10 @@ export const DataLoadingChat: React.FC<DataLoadingChatProps> = ({ onTableLoaded 
         const atts = explicit?.attachments ?? userAttachments;
         if (!text && imgs.length === 0 && atts.length === 0) return;
         if (chatInProgress) return;
+        if (!activeModel) {
+            if (!explicit?.hidden) getNimiShell()?.openModelDrawer('main');
+            return;
+        }
         // A hidden trigger (e.g. a post-connect continuation) is sent to the
         // agent as context but never rendered as a user bubble, and it must
         // not disturb whatever the user may be typing in the input box.

@@ -124,13 +124,11 @@
     "maxStretchFactorHint": "图表可在基础尺寸上放大的倍数（1.0 = 不拉伸，2.0 = 最大 2 倍）。"
   },
   "landing": {
-    "tagline": "用 AI Agent 驱动可视化探索数据。",
+    "tagline": "导入表格、比较图表，沿分析线程核对每个结果。",
     "demos": "示例",
-    "demoBannerBody": "这是一个演示站点！试用下方示例或上传文件。要处理大型数据集、连接数据库、链接本地文件夹、创建持久化分析会话、使用自定义模型并管理用户，请查看",
-    "demoBannerCta": "安装指南",
-    "demoBannerSuffix": "。",
-    "firstSelectModelPrefix": "首先，请",
-    "modelTip": "具备较强编程和多模态能力的模型可提供更好的 Data Formulator 使用体验。"
+    "modelTip": "可以直接浏览表格。要提问，请先选择模型。",
+    "chooseModel": "选择分析模型",
+    "localImport": "当前工作区未启用数据连接器。可以导入文件或打开下方示例。"
   },
   "about": {
     "startExploration": "开始探索",

@@ -124,13 +124,11 @@
     "maxStretchFactorHint": "How much charts can grow beyond the base size (1.0 = no stretch, 2.0 = up to 2×)."
   },
   "landing": {
-    "tagline": "Explore data with visualizations, powered by AI agents.",
+    "tagline": "Import a table, compare charts and follow the data behind each answer.",
     "demos": "Demos",
-    "demoBannerBody": "This is a demo site! Try the examples below or upload files. To work with large datasets, connect to databases, link local folders, create persisted analysis sessions, use custom models, and manage users, check the ",
-    "demoBannerCta": "installation guide",
-    "demoBannerSuffix": ".",
-    "firstSelectModelPrefix": "First, let's",
-    "modelTip": "Models with strong coding and multimodal capabilities provide best experience with Data Formulator."
+    "modelTip": "You can explore tables now. Choose a model to ask a question.",
+    "chooseModel": "Choose analysis model",
+    "localImport": "Data connectors are disabled. Use a file or an example below."
   },
   "about": {
     "startExploration": "Start Exploration",

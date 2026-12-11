@@ -153,6 +153,19 @@ describe('agent metadata thunks', () => {
         expect(setTimeoutSpy).not.toHaveBeenCalled();
     });
 
+    it('clears an earlier selection when the analysis slot becomes unavailable or is removed', () => {
+        const configured = dataFormulatorSlice.reducer(makeState(), {
+            type: fetchGlobalModelList.fulfilled.type,
+            payload: [{ ...model, status: 'connected' }],
+        });
+        expect(configured.selectedModelId).toBe(model.id);
+        for (const payload of [[], [{ ...model, status: 'unavailable' }]]) {
+            const next = dataFormulatorSlice.reducer(configured, { type: fetchGlobalModelList.fulfilled.type, payload });
+            expect(next.selectedModelId).toBeUndefined();
+            expect(next.globalModels).toEqual([]);
+        }
+    });
+
     it('shows a warning when global model list loading fails', () => {
         const state = dataFormulatorSlice.reducer(
             dataFormulatorSlice.getInitialState(),

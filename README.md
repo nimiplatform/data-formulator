@@ -41,7 +41,7 @@ pnpm exec nimi-app check
 pnpm dev
 ```
 
-Open Nimi Home, sign in and enable Developer Mode before launching. Select **Analysis model** and choose a text model with tool support. Open the Movies example, select the source table, then ask for movie counts by genre. Reopen the same development registration with the selector printed by `pnpm dev -- --list-registrations`, using `pnpm dev -- --resume <selector>`.
+Open Nimi Home, sign in and enable Developer Mode before launching. Use the Nimi side button to choose a text model with tool support. Open the Movies example, select the source table, then ask for movie counts by genre. Reopen the same development registration with the selector printed by `pnpm dev -- --list-registrations`, using `pnpm dev -- --resume <selector>`.
 
 The SDK, Kit, macOS protected binding and App Tools RCs are currently resolved from complete development archives under `.nimi/local/packages/`. A fresh checkout needs those exact archives or the corresponding published package resolutions. Run `pnpm exec nimicoding doctor` and `pnpm exec nimicoding sync --check` for the project tooling.
 

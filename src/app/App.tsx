@@ -86,7 +86,7 @@ import { AppDispatch } from './store';
 import dfLogo from '../assets/df-logo.svg';
 import { AnvilLoader } from '../components/AnvilLoader';
 declare const __DATA_FORMULATOR_WEB__: boolean;
-import { ModelSelectionButton } from '../views/ModelSelectionDialog';
+import { getNimiShell } from '@nimiplatform/app-shell';
 import { LogViewerDialog } from '../views/LogViewerDialog';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -1184,7 +1184,6 @@ const AppShell: FC = () => {
                         )}
                         {isAppPage && isCompactToolbar && (
                             <Box sx={{ display: 'flex', ml: 'auto', alignItems: 'center', gap: 0.5 }}>
-                                <ModelSelectionButton />
                                 <ConfigDialog open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
                                 {serverConfig.IS_LOCAL_MODE && (
                                     <LogViewerDialog open={logsOpen} onOpenChange={setLogsOpen} hideTrigger />
@@ -1221,7 +1220,6 @@ const AppShell: FC = () => {
                         )}
                         {isAppPage && !isCompactToolbar && (
                             <Box sx={{ display: 'flex', ml: 'auto', alignItems: 'center', gap: 0.75 }}>
-                                <ModelSelectionButton />
                                 <Divider orientation="vertical" variant="middle" flexItem sx={{ my: 1 }} />
                                 <LanguageSwitcher />
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>
@@ -1369,7 +1367,6 @@ const AppShell: FC = () => {
                             </Box>
                         )}
                         <AuthButton />
-                        <nimi-status-pill variant={isCompactToolbar ? 'compact' : 'pill'} align="end" />
                     </Toolbar>
                 </AppBar>
                 <Box sx={{ flex: 1, minHeight: 0, overflow: 'hidden', '& > div': { height: '100%' } }}>
@@ -1535,11 +1532,16 @@ export const AppFC: FC<AppFCProps> = function AppFC(appProps) {
 
     useEffect(() => {
         document.title = toolName;
-        // Load all server-configured models instantly (no connectivity check).
-        // Users can verify connectivity via the "Test" button in the model dialog,
-        // or errors will surface naturally when a model is first used.
-        dispatch(fetchGlobalModelList());
-    }, []);
+        const shell = getNimiShell();
+        const controller = new AbortController();
+        const refresh = () => {
+            if (shell?.scope) void dispatch(fetchGlobalModelList());
+        };
+        shell?.addEventListener('nimi:slot-change', refresh, { signal: controller.signal });
+        shell?.addEventListener('nimi:scope-change', refresh, { signal: controller.signal });
+        void dispatch(fetchGlobalModelList());
+        return () => controller.abort();
+    }, [dispatch]);
 
     let theme = createTheme({
         typography: {

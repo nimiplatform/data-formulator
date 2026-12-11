@@ -2,7 +2,7 @@
 
 Explore a table by asking a question, comparing charts and following up in a Data Thread. Start with the built-in movies dataset, choose the fields you want to compare, then ask how their values differ across groups. Open a previous chart to branch your analysis or assemble a report.
 
-On the web, sign in with Nimi and connect to the PC running Data Formulator. Open **Analysis Model** in the toolbar to choose a model or apply your current local model. The web and desktop apps share your Data Formulator model settings. Your PC runs the analysis and saves the results in the workspace.
+On the web, sign in with Nimi and connect to the PC running Data Formulator. Use the Nimi button at the edge of the window to choose an analysis model. You can import and explore data before choosing one. The web and desktop apps share your Data Formulator model settings. Your PC runs the analysis and saves the results in the workspace.
 
 ## Models and data
 
