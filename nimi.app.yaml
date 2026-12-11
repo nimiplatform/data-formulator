@@ -280,7 +280,6 @@ metadata:
             showcase_id: threads
       zh:
         tagline: 从一张表开始提问，用图表比较答案。
-        introduction_file: NIMI_APP.zh.md
         highlights:
           - id: chart
             title: 对照图表和数值

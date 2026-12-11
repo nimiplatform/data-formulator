@@ -79,7 +79,7 @@ export class Workspace {
       if (!header) throw new Error('Choose a PNG, JPEG, WebP or GIF image');
       const mimeType = header[1] as 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
       const bytes = Buffer.from(dataUrl.slice(header[0].length), 'base64');
-      const result = await this.services.ai.artifacts.upload({ bytes, mimeType });
+      const result = await this.services.ai.artifacts.uploadStream({ body: bytes, mimeType, signal });
       signal.throwIfAborted();
       return { type: 'artifact-ref', artifactId: result.artifactId, mediaType: mimeType };
     }
