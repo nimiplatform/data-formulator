@@ -38,7 +38,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 
 import { useDispatch, useSelector } from 'react-redux';
 import { DataFormulatorState, dfActions, dfSelectors } from '../app/dfSlice';
-import { AppDispatch } from '../app/store';
+import { AppDispatch, store } from '../app/store';
 import { loadTable } from '../app/tableThunks';
 import { DataSourceConfig, DictTable, ConnectorAuthPath, ConnectorInstance } from '../components/ComponentType';
 import { createTableFromFromObjectArray, createTableFromText, loadTextDataWrapper, loadBinaryDataWrapper, readFileText } from '../data/utils';
@@ -526,6 +526,7 @@ function getConnectorTypeDescription(sourceType: string, connected: boolean, t: 
 
 // Reusable Data Load Menu Component
 export interface DataLoadMenuProps {
+    onReserveWorkspace?: (id: string) => void;
     onSelectTab: (tab: UploadTabType) => void;
     /**
      * Optional override for connector-card clicks. When provided, clicking a
@@ -567,6 +568,7 @@ export const DataLoadMenu: React.FC<DataLoadMenuProps> = ({
     onSelectTab, 
     onSelectConnector,
     onStartChat,
+    onReserveWorkspace,
     hasPriorConversation = false,
     onResumeChat,
     serverConfig = { WORKSPACE_BACKEND: 'local' },
@@ -582,11 +584,13 @@ export const DataLoadMenu: React.FC<DataLoadMenuProps> = ({
     // one here — the parent's `openUploadDialog` does the same when it
     // can, but we cover the path where this menu is rendered directly.
     const ensureActiveWorkspace = (): string => {
-        if (activeWorkspace?.id) return activeWorkspace.id;
+        const current = store.getState().activeWorkspace;
+        if (current) return current.id;
         const now = new Date();
         const date = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
         const time = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
         const wsId = `session_${date}_${time}_${generateUUID().slice(0, 4)}`;
+        onReserveWorkspace?.(wsId);
         dispatch(dfActions.setActiveWorkspace({ id: wsId, displayName: 'Untitled Session' }));
         return wsId;
     };

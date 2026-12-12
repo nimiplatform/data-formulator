@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+import { WorkspaceConnection } from '../nimi/workspace-connection';
 import { getNimiShell } from '@nimiplatform/app-shell';
 import * as React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
@@ -965,6 +966,7 @@ export const DataLoadingChat: React.FC<DataLoadingChatProps> = ({ onTableLoaded 
     // Single redux signal = no prop race.
     const pendingSubmission = useSelector((state: DataFormulatorState) => state.dataLoadingChatPending);
     const existingTables = useSelector(dfSelectors.getAllTables);
+    const connected = React.useContext(WorkspaceConnection);
     const activeModel = useSelector(dfSelectors.getActiveModel);
     const frontendRowLimit = useSelector((state: DataFormulatorState) => state.config?.frontendRowLimit ?? 2_000_000);
     const workspaceReadOnly = useSelector((state: DataFormulatorState) => state.activeWorkspace?.readOnly === true);
@@ -1393,8 +1395,17 @@ export const DataLoadingChat: React.FC<DataLoadingChatProps> = ({ onTableLoaded 
         const atts = explicit?.attachments ?? userAttachments;
         if (!text && imgs.length === 0 && atts.length === 0) return;
         if (chatInProgress) return;
-        if (!activeModel) {
-            if (!explicit?.hidden) getNimiShell()?.openModelDrawer('main');
+        if (!activeModel || !connected || workspaceReadOnly) {
+            if (!explicit?.hidden) {
+                if (explicit) {
+                    setPrompt(explicit.text);
+                    setUserImages(imgs);
+                    setUserAttachments(atts);
+                }
+                if (connected && !workspaceReadOnly && !activeModel) {
+                    getNimiShell()?.openCenter({ section: 'models', slotId: 'main' });
+                }
+            }
             return;
         }
         // A hidden trigger (e.g. a post-connect continuation) is sent to the
@@ -1659,7 +1670,7 @@ export const DataLoadingChat: React.FC<DataLoadingChatProps> = ({ onTableLoaded 
                 }
             }
         })();
-    }, [prompt, userImages, userAttachments, chatInProgress, chatMessages, activeModel, existingTables, dispatch, streamingContent, t]);
+    }, [prompt, userImages, userAttachments, connected, workspaceReadOnly, chatInProgress, chatMessages, activeModel, existingTables, dispatch, streamingContent, t]);
 
     // Consume a queued submission from any external surface (menu
     // agent input, suggestion auto-run, or a cross-component handoff
@@ -1678,9 +1689,8 @@ export const DataLoadingChat: React.FC<DataLoadingChatProps> = ({ onTableLoaded 
         if (pendingSubmission === lastConsumedRef.current) return;
         if (chatInProgress) return;
         lastConsumedRef.current = pendingSubmission;
-        const payload = pendingSubmission;
+        sendMessage(pendingSubmission);
         dispatch(dfActions.clearDataLoadingChatPending());
-        sendMessage(payload);
     }, [pendingSubmission, chatInProgress, sendMessage, dispatch]);
 
     // Reuse the shared sample-task list so this in-session panel stays in

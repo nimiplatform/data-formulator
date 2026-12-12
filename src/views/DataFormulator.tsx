@@ -329,18 +329,21 @@ export const DataFormulatorFC = ({ }) => {
     useDerivedTableRefresh();
 
     // State for unified data upload dialog
-    const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
-    const [uploadDialogInitialTab, setUploadDialogInitialTab] = useState<UploadTabType>('menu');
+    const [uploadDialog, setUploadDialog] = useState<{
+        tab: UploadTabType;
+        temporaryWorkspaceId?: string;
+    } | null>(null);
 
     // Loading state for sessions (from Redux, shared with App.tsx)
     const sessionLoading = useSelector((state: DataFormulatorState) => state.sessionLoading);
     const sessionLoadingLabel = useSelector((state: DataFormulatorState) => state.sessionLoadingLabel);
 
     const openUploadDialog = (tab: UploadTabType) => {
-        if (activeWorkspace?.readOnly) return;
-        // If no workspace is active, generate an ID (backend creates folder lazily on first data op)
-        if (!activeWorkspace) {
-            dispatch(dfActions.setActiveWorkspace({ id: generateSessionId(), displayName: 'Untitled Session' }));
+        const current = store.getState().activeWorkspace;
+        if (current?.readOnly) return;
+        const temporaryWorkspaceId = current ? undefined : generateSessionId();
+        if (temporaryWorkspaceId) {
+            dispatch(dfActions.setActiveWorkspace({ id: temporaryWorkspaceId, displayName: 'Untitled Session' }));
         }
         // Compact mode: when opening the generic menu but a data-loading
         // conversation is already in progress, land directly on the chat so
@@ -351,13 +354,15 @@ export const DataFormulatorFC = ({ }) => {
         const resolvedTab = (tab === 'menu' && dataLoadingChatMessages.length > 0)
             ? 'extract'
             : tab;
-        setUploadDialogInitialTab(resolvedTab);
-        setUploadDialogOpen(true);
+        setUploadDialog({ tab: resolvedTab, temporaryWorkspaceId });
     };
 
     // The dialog needs a workspace id to talk to the backend, but opening it is
     // not entering a session: stay on the landing page until data lands.
-    const provisionalSession = uploadDialogOpen && sessionEmpty;
+    const [landingWorkspaceId, setLandingWorkspaceId] = useState<string>();
+    const provisionalSession = sessionEmpty && activeWorkspace && (
+        activeWorkspace.id === uploadDialog?.temporaryWorkspaceId || activeWorkspace.id === landingWorkspaceId
+    );
 
     // Seed the Data Loading chat through the single redux `pending` slot,
     // then navigate to the extract tab. This is the one channel that
@@ -383,9 +388,10 @@ export const DataFormulatorFC = ({ }) => {
         if (text.trim().length === 0 && images.length === 0 && attachments.length === 0) return;
         // Every agent call carries X-Workspace-Id; the landing page can be used
         // before a workspace exists, so mint one the way openUploadDialog does.
-        if (!activeWorkspace) {
+        if (!store.getState().activeWorkspace) {
             dispatch(dfActions.setActiveWorkspace({ id: generateSessionId(), displayName: 'Untitled Session' }));
         }
+        setLandingWorkspaceId(undefined);
         dispatch(dfActions.queueAnalystTask({ text, images, attachments }));
     };
 
@@ -812,7 +818,7 @@ export const DataFormulatorFC = ({ }) => {
             {!activeModel && (
                 <Typography component="div" color="text.secondary" sx={{ mt: 2 }}>
                     {t('landing.modelTip')}{' '}
-                    <Button size="small" onClick={() => getNimiShell()?.openModelDrawer('main')}>
+                    <Button size="small" onClick={() => getNimiShell()?.openCenter({ section: 'models', slotId: 'main' })}>
                         {t('landing.chooseModel')}
                     </Button>
                 </Typography>
@@ -834,7 +840,8 @@ export const DataFormulatorFC = ({ }) => {
                             openUploadDialog(`connector:${conn.id}` as UploadTabType);
                         }
                     }}
-                    onStartChat={(prompt, images, attachments) => startAnalystChat(prompt, images, attachments)}
+                    onReserveWorkspace={setLandingWorkspaceId}
+                    onStartChat={startAnalystChat}
                     hasPriorConversation={dataLoadingChatMessages.length > 0}
                     onResumeChat={() => openUploadDialog('extract')}
                     serverConfig={serverConfig}
@@ -1039,20 +1046,19 @@ export const DataFormulatorFC = ({ }) => {
                     </Box>
                 )}
                 <UnifiedDataUploadDialog 
-                    open={uploadDialogOpen}
+                    open={uploadDialog !== null}
                     onClose={() => {
-                        setUploadDialogOpen(false);
-                        // Nothing was added, so the workspace minted to open the
-                        // dialog is discarded rather than left as a stub session.
-                        // Read live state: a table loaded immediately before close
-                        // lands in the same batch, leaving the rendered flag stale
-                        // and orphaning the data under a discarded workspace.
-                        if (dfSelectors.selectSessionEmpty(store.getState())) {
+                        setUploadDialog(null);
+                        // A just-loaded table or a workspace switch may not have rendered yet.
+                        const state = store.getState();
+                        if (uploadDialog?.temporaryWorkspaceId
+                            && state.activeWorkspace?.id === uploadDialog.temporaryWorkspaceId
+                            && dfSelectors.selectSessionEmpty(state)) {
                             dispatch(dfActions.setActiveWorkspace(null));
                         }
                         refreshPageConnectors();
                     }}
-                    initialTab={uploadDialogInitialTab}
+                    initialTab={uploadDialog?.tab ?? 'menu'}
                     onConnectorsChanged={handleConnectorsChanged}
                 />
                 {/* Loading overlay for session loading */}

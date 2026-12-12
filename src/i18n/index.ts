@@ -14,6 +14,10 @@ const resources = {
   zh: { translation: zh },
 };
 
+i18n.on('languageChanged', (language) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = i18n.resolvedLanguage || language;
+});
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)

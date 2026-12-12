@@ -169,6 +169,7 @@ export interface DataFormulatorState {
      * are always refreshed from the latest server configuration.
      */
     globalModels: ModelConfig[];
+    modelRequestId?: string;
     /** User-added models, persisted across browser sessions. */
     models: ModelConfig[];
     selectedModelId: string | undefined;
@@ -902,6 +903,7 @@ export const dataFormulatorSlice = createSlice({
             return {
                 ...initialState,
                 identity: state.identity,
+                modelRequestId: state.modelRequestId,
                 globalModels: state.globalModels,
                 models: state.models,
                 selectedModelId: state.selectedModelId,
@@ -968,6 +970,7 @@ export const dataFormulatorSlice = createSlice({
             return {
                 // Preserve local-only / sensitive fields from current state
                 identity: state.identity,
+                modelRequestId: state.modelRequestId,
                 globalModels: state.globalModels || [],
                 models: state.models || [],
                 selectedModelId: state.selectedModelId || undefined,
@@ -2356,12 +2359,21 @@ export const dataFormulatorSlice = createSlice({
             }
             replaceStoredTable(state, table);
         })
+        .addCase(fetchGlobalModelList.pending, (state, action) => {
+            state.modelRequestId = action.meta.requestId;
+            state.globalModels = [];
+            state.selectedModelId = undefined;
+        })
         .addCase(fetchGlobalModelList.fulfilled, (state, action) => {
+            if (action.meta.requestId !== state.modelRequestId) return;
+            state.modelRequestId = undefined;
             const models: (ModelConfig & { status: string })[] = action.payload;
             state.globalModels = models.filter(model => model.status === 'connected');
             state.selectedModelId = state.globalModels[0]?.id;
         })
         .addCase(fetchGlobalModelList.rejected, (state, action) => {
+            if (action.meta.requestId !== state.modelRequestId) return;
+            state.modelRequestId = undefined;
             if (action.error?.name !== 'AbortError') {
                 state.messages.push({
                     timestamp: Date.now(), type: 'warning',

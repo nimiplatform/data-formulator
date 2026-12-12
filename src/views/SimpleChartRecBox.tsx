@@ -1,3 +1,4 @@
+import { getNimiShell } from '@nimiplatform/app-shell';
 import { WorkspaceConnection } from '../nimi/workspace-connection';
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
@@ -733,11 +734,16 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
             plan_id?: string;
             action?: 'elaborate';
         };
-    }, displayPrompt?: string) => {
+    }, displayPrompt?: string, images = attachedImages, files = attachedFiles) => {
         // A session can start with no data at all — the agent's first job is then
         // to load some, so don't require a table to ask.
         const emptyWorkspace = tables.length === 0;
-        if ((!focusedTableId && !emptyWorkspace) || (!clarificationContext && prompt.trim() === "")) return;
+        if (!connected || workspaceReadOnly || (!focusedTableId && !emptyWorkspace)) return;
+        if (!clarificationContext && !prompt.trim() && !images.length && !files.length) return;
+        if (!activeModel) {
+            getNimiShell()?.openCenter({ section: 'models', slotId: 'main' });
+            return;
+        }
 
         // Non-image attachments live in the workspace scratch/ folder; we pass
         // their paths to the agent (see requestBody.scratch_files) rather than
@@ -747,8 +753,8 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
         // Names shown as chips on the user's message bubble so the sent message
         // reflects what was attached (files live in scratch/, images inline).
         const attachmentNames = [
-            ...attachedFiles.map(f => f.name),
-            ...attachedImages.map((_, i) => attachedImages.length > 1 ? `image ${i + 1}` : 'image'),
+            ...files.map(f => f.name),
+            ...images.map((_, i) => images.length > 1 ? `image ${i + 1}` : 'image'),
         ];
 
         // Every input table is in play, with the focused table's own inputs first.
@@ -841,8 +847,8 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
             conversation_id: actionId,
             input_tables: actionTables.map(toAnalystTableRef),
             primary_tables: primaryTableNames,
-            ...(attachedImages.length > 0 ? { attached_images: attachedImages } : {}),
-            ...(attachedFiles.length > 0 ? { scratch_files: attachedFiles.map(f => f.scratchPath) } : {}),
+            ...(images.length > 0 ? { attached_images: images } : {}),
+            ...(files.length > 0 ? { scratch_files: files.map(f => f.scratchPath) } : {}),
             model: activeModel,
             max_iterations: 10,
         };
@@ -1736,7 +1742,8 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
                 }
             }
         })();
-    }, [focusedTableId, tables, inputTables, currentTable, primaryTableIds, draftNodes, activeModel, config, conceptShelfItems, charts, dispatch, t, attachedImages, attachedFiles]);
+        return true;
+    }, [focusedTableId, tables, inputTables, currentTable, primaryTableIds, draftNodes, activeModel, config, conceptShelfItems, charts, dispatch, t, attachedImages, attachedFiles, connected, workspaceReadOnly]);
 
     // Honor cross-component handoff requests targeting the Report Gen
     // agent (e.g. Data Agent's `delegate` card with target='report_gen').
@@ -1791,8 +1798,9 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
             ? textTurns.find(tt => tt.id === focusedId.textId && !tt.answered)
             : undefined;
         if (focusedTurn) {
-            dispatch(dfActions.updateTextTurn({ id: focusedTurn.id, answered: true, answer: prompt }));
-            exploreFromChat(prompt, { parentNodeId: focusedTurn.id }, displayPrompt);
+            if (exploreFromChat(prompt, { parentNodeId: focusedTurn.id }, displayPrompt)) {
+                dispatch(dfActions.updateTextTurn({ id: focusedTurn.id, answered: true, answer: prompt }));
+            }
             return;
         }
         exploreFromChat(prompt, undefined, displayPrompt);
@@ -1821,11 +1829,12 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
                 }));
                 return;
             }
-            dispatch(dfActions.addMessages({
-                timestamp: Date.now(), type: 'info',
-                component: 'data-agent', value: t('knowledge.replayStarted'),
-            }));
-            exploreFromChat(prompt);
+            if (exploreFromChat(prompt)) {
+                dispatch(dfActions.addMessages({
+                    timestamp: Date.now(), type: 'info',
+                    component: 'data-agent', value: t('knowledge.replayStarted'),
+                }));
+            }
         };
         window.addEventListener('df-replay-workflow', handler);
         return () => window.removeEventListener('df-replay-workflow', handler);
@@ -1873,30 +1882,23 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
         clarifySubmittedRef.current = null;
     }, [pendingClarification?.draftId]);
 
-    // Send is allowed only when the user has typed actual instructions.
-    // Selections live in the ClarificationPanel UI only — they never
-    // appear in the chat box. So having only selections (no typed text)
-    // means there's nothing to send beyond clicks; the user must either
-    // click the remaining options (which auto-submits) or type something.
-    const canSend = React.useMemo(() => {
-        if (!connected || workspaceReadOnly) return false;
-        // No tables yet: the first ask is how data gets here.
-        if (!focusedTableId && tables.length > 0) return false;
-        return chatPrompt.trim().length > 0;
-    }, [chatPrompt, focusedTableId, tables.length, workspaceReadOnly, connected]);
+    const canSend = connected && !workspaceReadOnly && (!!focusedTableId || tables.length === 0)
+        && (!!chatPrompt.trim() || attachedImages.length > 0 || attachedFiles.length > 0);
 
-    // A prompt seeded from the landing box: send it once the chat is idle.
-    // The ref makes this one-shot even if the effect is double-invoked before
-    // the store update lands (StrictMode).
-    const seededPromptRef = useRef<string | null>(null);
+    // A landing submission owns its whole editor draft. When no model is
+    // available the draft stays editable, and only a new click sends it.
+    const seededPromptRef = useRef<typeof analystChatPending>(null);
     useEffect(() => {
-        if (!analystChatPending || isChatFormulating) return;
-        const text = analystChatPending.text;
-        if (seededPromptRef.current === text) return;
-        seededPromptRef.current = text;
+        if (!analystChatPending || isChatFormulating || seededPromptRef.current === analystChatPending) return;
+        seededPromptRef.current = analystChatPending;
+        const { text, images, attachments } = analystChatPending;
+        const files = attachments.map(name => ({ name, scratchPath: `scratch/${name}` }));
+        setChatPrompt(text);
+        setAttachedImages(images);
+        setAttachedFiles(files);
+        exploreFromChat(text, undefined, undefined, images, files);
         dispatch(dfActions.clearAnalystChatPending());
-        if (text.trim().length > 0) submitChat(text);
-    }, [analystChatPending, isChatFormulating, submitChat, dispatch]);
+    }, [analystChatPending, isChatFormulating, exploreFromChat, dispatch]);
 
     // Handle a single clicked option (or confirmed free-text) inside the
     // ClarificationPanel. We record the selection by question index — the
@@ -2029,7 +2031,6 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
         const displayPrompt = formatClarificationResponses(responses);
         // Lock this clarify: it's answered once, then read-only. A later response
         // is a NEW conversation, not a re-answer (design-docs/41).
-        dispatch(dfActions.updateTextTurn({ id: turn.id, answered: true, answer: displayPrompt }));
         // Continue the conversation from THIS turn (design-docs/42): the run's
         // chain starts here, so the produced table threads under it. Include the
         // resume trajectory iff the backend stamped one.
@@ -2049,7 +2050,9 @@ export const SimpleChartRecBox: FC<{ onInputFocus?: () => void }> = function ({ 
                 }
                 : {}),
         };
-        exploreFromChat(displayPrompt, ctx);
+        if (exploreFromChat(displayPrompt, ctx)) {
+            dispatch(dfActions.updateTextTurn({ id: turn.id, answered: true, answer: displayPrompt }));
+        }
     }, [exploreFromChat, focusedTextTurn, dispatch]);
 
     // Record a clicked option / typed answer inside a FOCUSED clarify turn's

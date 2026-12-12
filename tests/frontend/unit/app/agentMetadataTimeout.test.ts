@@ -153,35 +153,41 @@ describe('agent metadata thunks', () => {
         expect(setTimeoutSpy).not.toHaveBeenCalled();
     });
 
-    it('clears an earlier selection when the analysis slot becomes unavailable or is removed', () => {
-        const configured = dataFormulatorSlice.reducer(makeState(), {
-            type: fetchGlobalModelList.fulfilled.type,
-            payload: [{ ...model, status: 'connected' }],
-        });
-        expect(configured.selectedModelId).toBe(model.id);
+    const { reducer } = dataFormulatorSlice;
+    const connected = [{ ...model, status: 'connected' }];
+    const startRefresh = (id: string) => reducer(makeState(), fetchGlobalModelList.pending(id, undefined));
+
+    it('clears stale selections throughout a refresh and on unavailable or removed slots', () => {
+        const pending = startRefresh('current');
+        expect(pending.selectedModelId).toBeUndefined();
+        expect(pending.globalModels).toEqual([]);
         for (const payload of [[], [{ ...model, status: 'unavailable' }]]) {
-            const next = dataFormulatorSlice.reducer(configured, { type: fetchGlobalModelList.fulfilled.type, payload });
+            const next = reducer(pending, fetchGlobalModelList.fulfilled(payload, 'current', undefined));
             expect(next.selectedModelId).toBeUndefined();
             expect(next.globalModels).toEqual([]);
         }
     });
 
-    it('shows a warning when global model list loading fails', () => {
-        const state = dataFormulatorSlice.reducer(
-            dataFormulatorSlice.getInitialState(),
-            { type: fetchGlobalModelList.rejected.type, error: { name: 'Error', message: 'boom' } },
-        );
-
-        expect(state.messages.at(-1)?.value).toBe('messages.globalModelListFailed');
+    it('ignores late successes and failures without losing tables or drafts', () => {
+        const queued = reducer(startRefresh('previous'), dataFormulatorSlice.actions.queueAnalystTask({
+            text: 'hello', images: [], attachments: ['sheet.csv'],
+        }));
+        const pending = reducer(queued, fetchGlobalModelList.pending('latest', undefined));
+        const current = reducer(pending, fetchGlobalModelList.fulfilled(connected, 'latest', undefined));
+        expect(current.selectedModelId).toBe(model.id);
+        expect(current.analystChatPending).toEqual(queued.analystChatPending);
+        expect(current.inputTables).toEqual(queued.inputTables);
+        expect(reducer(current, fetchGlobalModelList.fulfilled([], 'previous', undefined))).toBe(current);
+        expect(reducer(current, fetchGlobalModelList.rejected(new Error('late'), 'previous', undefined))).toBe(current);
     });
 
-    it('ignores aborted global model list requests', () => {
-        const state = dataFormulatorSlice.reducer(
-            dataFormulatorSlice.getInitialState(),
-            { type: fetchGlobalModelList.rejected.type, error: { name: 'AbortError' } },
-        );
-
-        expect(state.messages).toHaveLength(0);
+    it('warns only on current non-abort model list errors', () => {
+        const pending = startRefresh('current');
+        const state = reducer(pending, fetchGlobalModelList.rejected(new Error('boom'), 'current', undefined));
+        expect(state.messages.at(-1)?.value).toBe('messages.globalModelListFailed');
+        expect(state.globalModels).toEqual([]);
+        const cancelled = reducer(pending, fetchGlobalModelList.rejected({ name: 'AbortError' }, 'current', undefined));
+        expect(cancelled.messages).toHaveLength(0);
     });
 
     it('clears testing model status when connectivity check fails', () => {
