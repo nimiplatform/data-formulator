@@ -31,21 +31,21 @@ https://github.com/user-attachments/assets/8ca57b68-4d7a-42cb-bcce-43f8b1681ce2 
 
 The `nimi` branch adapts the Microsoft Research Data Formulator at upstream commit `5477f0e236426dc8f74a498ec400414fba7fbc0f`. The React editor, Python data agents, DuckDB workspace, data connectors and reports remain the product. This fork uses the Nimi model selected on the primary PC for inference. The upstream product history and distribution instructions follow below.
 
-From the project root, use Node 24, the pnpm version in `package.json`, uv and Python 3.11.
+Use the Node and pnpm versions in `package.json`, uv and Python 3.11.
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm run setup:python
 pnpm exec install-electron --no
 pnpm exec nimi-app check
 pnpm dev
 ```
 
-Open Nimi Home, sign in and enable Developer Mode before launching. Use the Nimi side button to choose a text model with tool support. Open the Movies example, select the source table, then ask for movie counts by genre. Reopen the same development registration with the selector printed by `pnpm dev -- --list-registrations`, using `pnpm dev -- --resume <selector>`.
+Sign in to Nimi Home and enable Developer Mode before launching. Choose a text model with tool support from the Nimi button at the edge of the window. Open the Movies example, select its source table and ask for the number of movies in each genre. Use `pnpm exec nimi-app dev --list-registrations` and `pnpm exec nimi-app dev --shell electron --resume <selector>` to reopen a workspace.
 
-The SDK, Kit, macOS protected binding and App Tools RCs are currently resolved from complete development archives under `.nimi/local/packages/`. A fresh checkout needs those exact archives or the corresponding published package resolutions. Run `pnpm exec nimicoding doctor` and `pnpm exec nimicoding sync --check` for the project tooling.
+Install the public Nimi dependencies from the committed lockfile. Run `pnpm run test:app` for the frontend tests and `pnpm exec nimi-app check --production` to check the app declaration.
 
-The hosted companion accesses tables, analyses and saved sessions through operations granted to it on the primary PC. Configure source accounts and connection details on that PC. In the Web renderer, the Nimi login and connection controls require a registered HTTPS origin. Storefront art uses captures from the desktop development workspace. Open Notebook's MIT notice for the companion transfer code is in `public/licenses/open-notebook.txt`.
+The Web companion uses the primary PC for tables, analyses and saved sessions. Configure data connections there and grant only the operations required for the registered HTTPS origin. The companion transfer code includes [Open Notebook’s MIT notice](public/licenses/open-notebook.txt).
 
 ## Why Data Formulator?
 
