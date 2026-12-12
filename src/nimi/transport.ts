@@ -5,12 +5,13 @@ export interface DesktopWorkspaceHost {
   readonly cancelRequest: (id: string) => Promise<unknown>;
 }
 
-let scope: NimiAppScope | null = null;
+let connection: AbortController | undefined;
 let dispatch: ((url: string, options?: RequestInit) => Promise<Response>) | undefined;
 
 export function detachWorkspace() {
-  scope = null;
   dispatch = undefined;
+  connection?.abort();
+  connection = undefined;
 }
 
 export async function attachWorkspace(
@@ -18,45 +19,40 @@ export async function attachWorkspace(
   web: boolean,
   desktopHost?: DesktopWorkspaceHost,
 ) {
-  scope = current;
-  if (web) {
-    current.signal.throwIfAborted();
-    dispatch = async (url, options = {}) => {
-      const signal = options.signal ? AbortSignal.any([current.signal, options.signal]) : current.signal;
-      signal.throwIfAborted();
-      const headers = new Headers(options.headers);
-      headers.delete('X-Identity-Id');
-      headers.delete('Authorization');
-      return await fetch(url, { ...options, headers, signal });
+  detachWorkspace();
+  const host = web ? undefined : desktopHost;
+  if (!web && !host) throw new Error('Desktop workspace bridge is unavailable.');
+
+  connection = new AbortController();
+  const active = AbortSignal.any([current.signal, connection.signal]);
+  active.throwIfAborted();
+  const apiUrl = host ? (await host.requestWorkspace()).apiUrl : '';
+  // The user may have switched workspaces while the worker started.
+  active.throwIfAborted();
+  dispatch = async (url, options = {}) => {
+    const signal = options.signal ? AbortSignal.any([active, options.signal]) : active;
+    signal.throwIfAborted();
+    const headers = new Headers(options.headers);
+    headers.delete('X-Identity-Id');
+    headers.delete('Authorization');
+    if (!host) return fetch(url, { ...options, headers, signal });
+
+    const id = crypto.randomUUID();
+    headers.set('X-DF-Request', id);
+    const cancel = () => {
+      if (!current.signal.aborted) void host.cancelRequest(id).catch(() => undefined);
     };
-  } else {
-    if (!desktopHost) throw new Error('Desktop workspace bridge is unavailable.');
-    const { apiUrl } = await desktopHost.requestWorkspace();
-    current.signal.throwIfAborted();
-    dispatch = async (url, options = {}) => {
-      const signal = options.signal ? AbortSignal.any([current.signal, options.signal]) : current.signal;
-      signal.throwIfAborted();
-      const id = crypto.randomUUID();
-      const headers = new Headers(options.headers);
-      headers.delete('X-Identity-Id');
-      headers.set('X-DF-Request', id);
-      const cancel = () => {
-        if (!current.signal.aborted) {
-          void desktopHost.cancelRequest(id).catch(() => undefined);
-        }
-      };
-      options.signal?.addEventListener('abort', cancel, { once: true });
-      try {
-        return await fetch(apiUrl + url, { ...options, headers, signal });
-      } finally {
-        options.signal?.removeEventListener('abort', cancel);
-      }
-    };
-  }
+    signal.addEventListener('abort', cancel, { once: true });
+    try {
+      return await fetch(apiUrl + url, { ...options, headers, signal });
+    } finally {
+      signal.removeEventListener('abort', cancel);
+    }
+  };
 }
 
 export function dataFetch(url: string | URL, options?: RequestInit) {
   if (typeof url !== 'string' || !url.startsWith('/api/')) return fetch(url, options);
-  if (!dispatch || !scope || scope.signal.aborted) throw new Error('Connect the Data Formulator workspace in Nimi.');
+  if (!dispatch) throw new Error('Connect the Data Formulator workspace in Nimi.');
   return dispatch(url, options);
 }
