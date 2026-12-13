@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
+import { getNimiShell } from '@nimiplatform/app-shell';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
@@ -15,7 +16,15 @@ const resources = {
 };
 
 i18n.on('languageChanged', (language) => {
-  if (typeof document !== 'undefined') document.documentElement.lang = i18n.resolvedLanguage || language;
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = i18n.resolvedLanguage || language;
+  const shell = getNimiShell();
+  const slots = shell?.bootstrap.aiSlots;
+  if (shell && slots) {
+    shell.setDeclaredSlots(slots.map(slot =>
+      slot.slotId === 'main' ? { ...slot, label: i18n.t('app.analysisModel') } : slot,
+    ));
+  }
 });
 
 i18n

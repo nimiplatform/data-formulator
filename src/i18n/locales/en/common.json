@@ -2,6 +2,7 @@
   "mobile": { "thread": "Thread", "canvas": "Canvas" },
   "app": {
     "name": "Data Formulator",
+    "analysisModel": "Analysis Model",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",

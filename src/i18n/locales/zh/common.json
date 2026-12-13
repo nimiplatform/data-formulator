@@ -2,6 +2,7 @@
   "mobile": { "thread": "分析线程", "canvas": "图表" },
   "app": {
     "name": "Data Formulator",
+    "analysisModel": "分析模型",
     "loading": "加载中...",
     "save": "保存",
     "cancel": "取消",
