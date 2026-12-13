@@ -12,7 +12,9 @@ const { openCenter, streamRequest } = vi.hoisted(() => ({
     openCenter: vi.fn(),
     streamRequest: vi.fn(async function* (_url: string, _init: RequestInit) {}),
 }));
-vi.mock('@nimiplatform/app-shell', () => ({ getNimiShell: () => ({ openCenter }) }));
+vi.mock('@nimiplatform/app-shell', () => ({
+    getNimiShell: () => ({ openCenter, bootstrap: __NIMI_APP_SHELL_BOOTSTRAP__, setDeclaredSlots: vi.fn() }),
+}));
 vi.mock('../../../../src/app/store', () => ({ store: { getState: () => ({}) } }));
 vi.mock('../../../../src/app/apiClient', () => ({ streamRequest, apiRequest: vi.fn(), ApiRequestError: Error }));
 

@@ -254,7 +254,7 @@ build:
 metadata:
   author: Chenglong Wang, Dan Marshall and Microsoft Research contributors
   icon: public/data-formulator-logo-512.png
-  release_notes: CHANGELOG.md
+  release_notes: NIMI_RELEASE_NOTES.md
   homepage_url: https://github.com/nimiplatform/data-formulator
   support_url: https://github.com/nimiplatform/data-formulator/issues
   storefront:

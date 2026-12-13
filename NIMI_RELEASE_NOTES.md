@@ -1,0 +1,7 @@
+# Data Formulator 0.1.1 for Nimi
+
+- Explore a table and compare charts before choosing an AI model. Choose an analysis model in Nimi Center when you want help with a calculation.
+- Branch a Data Thread to try another analysis. Export a session to move your work between desktop profiles.
+- Connect the Web app to the PC running your workspace. Model changes preserve your current question.
+
+A cloud model receives the samples, questions and chart context you submit. Check generated calculations against your source data before exporting.
