@@ -131,6 +131,7 @@ try {
   }
   await mkdir(packagerTempRoot, { recursive: true });
 
+  const worker = path.join(appRoot, '.nimi/local/worker/data-formulator-worker');
   const packagePaths = await packager({
     dir: productionSourceRoot,
     icon: MACOS_BUILD ? icons.icns : icons.ico,
@@ -149,7 +150,14 @@ try {
     // asar matches absolute paths with matchBase; a slash-free pattern matches file names,
     // because '**' does not cross the dot directories of this staging or the App's path.
     asar: { unpack: '*.{node,dylib,dll}' },
-    extraResource: [path.join(appRoot, '.nimi/local/worker/data-formulator-worker'), ...(MACOS_BUILD ? [path.join(stagingRoot, 'nimi-native')] : [])],
+    extraResource: MACOS_BUILD ? [path.join(stagingRoot, 'nimi-native')] : [worker],
+    // Preserve PyInstaller's relative Python.framework links before macOS signs the app.
+    afterCopyExtraResources: MACOS_BUILD ? [async ({ buildPath }) => {
+      const resources = path.join(buildPath, `${APP_EXECUTABLE_NAME}.app`, 'Contents', 'Resources');
+      await cp(worker, path.join(resources, path.basename(worker)), {
+        recursive: true, verbatimSymlinks: true,
+      });
+    }] : [],
     prune: false,
     quiet: true,
     derefSymlinks: true,
