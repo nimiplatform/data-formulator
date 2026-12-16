@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { packager } from '@electron/packager';
 import { prepareElectronIcons } from './app-icons.mjs';
+import { assertBundleEntries } from './bundle-contents.mjs';
 import { build } from 'esbuild';
 
 const APP_EXECUTABLE_NAME = "data-formulator-shell";
@@ -262,26 +263,7 @@ async function listTreePaths(rootDir, prefix = '') {
 async function assertCleanAppBundle(resourcesRoot) {
   const asarPaths = await listAsarPaths(path.join(resourcesRoot, 'app.asar'));
   const unpackedPaths = await listTreePaths(path.join(resourcesRoot, 'app.asar.unpacked'));
-  const allPaths = [...asarPaths, ...unpackedPaths];
-  const forbiddenPatterns = [
-    /(?:^|\/)@electron-internal(?:\/|$)/,
-    /(?:^|\/)node_modules\/typescript(?:\/|$)/,
-    ...(APP_DECLARES_SHARP
-      ? [MACOS_BUILD
-        ? /(?:^|\/)@img\/sharp-(?:libvips-)?(?!darwin-arm64(?:\/|$))/
-        : /(?:^|\/)@img\/sharp-(?:libvips-)?(?!win32-x64(?:\/|$))/]
-      : [/(?:^|\/)@img\/sharp-/]),
-    ...(MACOS_BUILD
-      ? [/\.dll$/i, /(?:^|\/)kit-protected-local-win32-x64(?:\/|$)/, /win32-x64.*\.node$/i, /linux-.*\.node$/i]
-      : [/\.dylib$/i, /(?:^|\/)kit-protected-local-darwin-arm64(?:\/|$)/, /darwin-arm64.*\.node$/i, /linux-.*\.node$/i]),
-  ];
-  for (const entryPath of allPaths) {
-    for (const pattern of forbiddenPatterns) {
-      if (pattern.test(entryPath)) {
-        throw new Error(`Unexpected contaminated payload entry in Electron bundle: ${entryPath}`);
-      }
-    }
-  }
+  assertBundleEntries([...asarPaths, ...unpackedPaths], MACOS_BUILD, APP_DECLARES_SHARP);
 }
 
 async function resolveInstalledPackageDir(packageName, fromRoot) {

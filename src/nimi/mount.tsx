@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { waitForNimiShell, type NimiAppScope } from '@nimiplatform/app-shell';
 import { attachWorkspace, dataFetch, detachWorkspace, type DesktopWorkspaceHost } from './transport';
 import { bindStorageIdentity, discardSignedOutWorkspace } from './storage-identity';
-import { WorkspaceConnection } from './workspace-connection';
+import { QualityHost, WorkspaceConnection, type QualityAction } from './workspace-connection';
 import './styles.css';
 
 const Product = lazy(() => import('../product'));
@@ -11,6 +11,7 @@ const language = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en'
 const zh = language === 'zh';
 
 export interface MountOptions {
+  readonly quality?: QualityAction;
   readonly web: boolean;
   readonly requestWorkspace?: DesktopWorkspaceHost['requestWorkspace'];
   readonly cancelRequest?: DesktopWorkspaceHost['cancelRequest'];
@@ -185,12 +186,16 @@ function AppShellFrame({ web, desktopHost }: { web: boolean; desktopHost?: Deskt
   );
 }
 
-export function mount({ web, requestWorkspace, cancelRequest }: MountOptions) {
+export function mount({ web, requestWorkspace, cancelRequest, quality }: MountOptions) {
   const root = createRoot(document.getElementById('root')!);
   const desktopHost = !web && requestWorkspace && cancelRequest
     ? { requestWorkspace, cancelRequest }
     : undefined;
-  root.render(<AppShellFrame web={web} desktopHost={desktopHost} />);
+  root.render(
+    <QualityHost.Provider value={web ? undefined : quality}>
+      <AppShellFrame web={web} desktopHost={desktopHost} />
+    </QualityHost.Provider>,
+  );
   return () => {
     root.unmount();
     detachWorkspace();

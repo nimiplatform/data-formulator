@@ -26,6 +26,7 @@ const unlistenMenu = listenShell?.('nimi.chrome.command', (event) => {
 
 const dispose = mount({
   web: false,
+  quality: action => invokeShell('quality.' + action, {}),
   requestWorkspace: () => invokeShell<{ apiUrl: string }>('workspace.open', {}),
   cancelRequest: (id: string) => invokeShell('workspace.cancel', { id }),
 });

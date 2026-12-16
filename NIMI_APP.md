@@ -4,6 +4,12 @@ Explore a table by asking a question, comparing charts and following up in a Dat
 
 On the web, sign in with Nimi and connect to the PC running Data Formulator. Use the Nimi button at the edge of the window to choose an analysis model. You can import and explore data before choosing one. The web and desktop apps share your Data Formulator model settings. Your PC runs the analysis and saves the results in the workspace.
 
+## Review CSV files from another app
+
+On the desktop, open **CSV quality** and select **Start receiving**. In Nimi Home → Integrations, choose Data Formulator and allow the sending app to send CSV files and request a review. Send one table or compare two UTF-8 files of up to 4 MiB each. The first column is the key. Use a consistent line ending throughout the file.
+
+Checks run locally without a model. The report shows empty fields, repeated keys, uneven rows and up to six example record numbers after the header. Input files are removed after processing and stay out of the analysis workspace. Temporary results are available for up to 15 minutes. Stopping clears the preview and references. Copies already returned to another app stay there.
+
 ## Models and data
 
 Select a text model that supports tools in Nimi. To work from a screenshot, select a model that also accepts images. The model receives the question and relevant data samples, chart context or images. A cloud model sends that input to its configured service. Check generated calculations and labels against the source before exporting.

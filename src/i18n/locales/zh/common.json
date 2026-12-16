@@ -34,6 +34,21 @@
   "common": {
     "save": "保存"
   },
+  "csvReview": {
+    "title": "CSV 质检",
+    "off": "接收已关闭",
+    "starting": "正在连接…",
+    "ready": "正在接收",
+    "stopping": "正在停止…",
+    "failed": "连接失败，请检查 Nimi Home 后重试。",
+    "start": "开启接收",
+    "stop": "停止接收",
+    "purpose": "检查空字段、重复主键与列数不符的记录。第一列作为主键。最多比较两份 UTF-8 表格，每份不超过 4 MiB。",
+    "grant": "请在 Nimi Home → 集成中选择 Data Formulator，向发送方授予「接收 CSV」和「检查表格」权限。",
+    "privacy": "本机处理，不使用模型，不导入工作区。仅暂存统计和示例行号，最长 15 分钟。停止接收即清除引用和预览。",
+    "last": "最近一份报告",
+    "save": "保存 PNG"
+  },
   "appBar": {
     "session": "会话",
     "explore": "探索",

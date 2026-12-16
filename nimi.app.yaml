@@ -17,6 +17,7 @@ locales:
     summary: 导入数据，与 AI 分析助手共同探索。在分析线程中回看图表、核对计算，并从已有结果继续追问。
 app_access:
   - runtime.consume
+  - integration.provide
   - remote.tunnel
 ai_slots:
   - slot_id: main

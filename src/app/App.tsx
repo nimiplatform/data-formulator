@@ -3,6 +3,7 @@
 
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import '../scss/App.scss';
+import { CsvReview } from '../nimi/CsvReview';
 
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -1184,6 +1185,7 @@ const AppShell: FC = () => {
                         )}
                         {isAppPage && isCompactToolbar && (
                             <Box sx={{ display: 'flex', ml: 'auto', alignItems: 'center', gap: 0.5 }}>
+                                <CsvReview compact />
                                 <ConfigDialog open={settingsOpen} onOpenChange={setSettingsOpen} hideTrigger />
                                 {serverConfig.IS_LOCAL_MODE && (
                                     <LogViewerDialog open={logsOpen} onOpenChange={setLogsOpen} hideTrigger />
@@ -1220,6 +1222,7 @@ const AppShell: FC = () => {
                         )}
                         {isAppPage && !isCompactToolbar && (
                             <Box sx={{ display: 'flex', ml: 'auto', alignItems: 'center', gap: 0.75 }}>
+                                <CsvReview />
                                 <Divider orientation="vertical" variant="middle" flexItem sx={{ my: 1 }} />
                                 <LanguageSwitcher />
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }}>

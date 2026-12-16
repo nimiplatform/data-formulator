@@ -27,6 +27,7 @@ const {
   registerNimiElectronAppBridge,
 } = await import('@nimiplatform/kit/shell/electron/main');
 const { Workspace } = await import('./workspace.js');
+const { TableProvider } = await import('./table-provider.js');
 const { DATA_FORMULATOR_TUNNEL_ROUTES, createTunnelAuthForwarder } = await import('./tunnel-bridge.js');
 
 const APP_ID = 'io.github.nimiplatform.data-formulator';
@@ -49,11 +50,14 @@ let quitting = false;
 let shutdownPromise: Promise<void> | undefined;
 let sessionGeneration = 0;
 let workspace: import('./workspace.js').Workspace | undefined;
+let quality: InstanceType<typeof TableProvider> | undefined;
 let starting: Promise<string> | undefined;
 let tunnelForwarder: TunnelAuthForwarder | undefined;
 let tunnelProxy: NimiElectronLocalAppTunnelProxy | undefined;
 
 async function stopTunnelAndWorkspace(): Promise<void> {
+  const closingQuality = quality?.stop();
+  quality = undefined;
   const closingProxy = tunnelProxy;
   tunnelProxy = undefined;
   const closingForwarder = tunnelForwarder;
@@ -64,6 +68,7 @@ async function stopTunnelAndWorkspace(): Promise<void> {
 
   await closingProxy?.close().catch(() => undefined);
   await Promise.allSettled([
+    closingQuality,
     closingForwarder?.close().catch(() => undefined),
     closingWorkspace?.stop().catch(() => undefined),
   ]);
@@ -74,7 +79,7 @@ if (process.platform === 'win32') {
   app.setAppUserModelId(IS_PRODUCTION_BUNDLE ? NATIVE_BUNDLE_IDENTIFIER : `ai.nimi.dev.apps.${APP_ID}`);
 }
 const chromeHost = createNimiElectronAppChromeHost({
-  metadata: { name: 'Data Formulator', version: '0.1.0' },
+  metadata: { name: 'Data Formulator', version: app.getVersion() },
   titleBarStyle: 'native',
   allowedRendererUrls,
   app,
@@ -95,6 +100,12 @@ void app.whenReady().then(async () => {
     assetMediaPlatform: { protocol, webRequest: session.defaultSession.webRequest, webContents },
     ipcMain,
     appCommandHandlers: {
+      'quality.status': async () => quality?.status() ?? { state: 'off' },
+      'quality.start': async () => {
+        if (!quality || shutdownPromise) throw Error('Workspace disconnected');
+        return quality.start();
+      },
+      'quality.stop': async () => quality?.stop() ?? { state: 'off' },
       'workspace.open': async () => ({ apiUrl: await ensureWorkspace() }),
       'workspace.cancel': async ({ payload }) => {
         if (typeof payload.id !== 'string') throw new Error('Missing analysis request ID');
@@ -102,7 +113,8 @@ void app.whenReady().then(async () => {
         return {};
       },
     },
-    onSessionReady: () => {
+    onSessionReady: services => {
+      quality = new TableProvider(services);
       const generation = sessionGeneration;
       void startTunnelForActiveSession(generation).catch((error: unknown) => {
         if (quitting || shutdownPromise || generation !== sessionGeneration) return;
@@ -211,10 +223,10 @@ void app.whenReady().then(async () => {
     event.preventDefault();
     if (shutdownPromise) return;
     sessionGeneration += 1;
-    bridge.unregister();
     shutdownPromise = stopTunnelAndWorkspace()
       .catch(() => undefined)
       .finally(() => {
+        bridge.unregister();
         quitting = true;
         app.quit();
       });

@@ -34,6 +34,21 @@
   "common": {
     "save": "Save"
   },
+  "csvReview": {
+    "title": "CSV quality",
+    "off": "Receiving is off",
+    "starting": "Connecting…",
+    "ready": "Ready to receive",
+    "stopping": "Stopping…",
+    "failed": "Could not connect. Check Nimi Home before trying again.",
+    "start": "Start receiving",
+    "stop": "Stop receiving",
+    "purpose": "Check empty fields, duplicate keys and uneven rows. The first column is the key. Compare up to two UTF-8 files, 4 MiB each.",
+    "grant": "In Nimi Home → Integrations, choose Data Formulator and allow the sending app to receive a CSV and review tables.",
+    "privacy": "Runs locally without AI. Files stay out of the workspace. Only counts and example row numbers are kept for up to 15 minutes. Stopping clears references and the preview.",
+    "last": "Latest report",
+    "save": "Save PNG"
+  },
   "appBar": {
     "session": "Session",
     "explore": "Explore",
