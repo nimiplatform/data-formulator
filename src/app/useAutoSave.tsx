@@ -1,9 +1,10 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT License.
 
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 import { DataFormulatorState, dfSelectors } from './dfSlice';
+import { WorkspaceConnection } from '../nimi/workspace-connection';
 import { saveWorkspaceState } from './workspaceService';
 import { handleApiError } from './errorHandler';
 import { DF_STATE_VERSION } from './stateMigrations';
@@ -61,15 +62,16 @@ export function getSerializableState(state: DataFormulatorState): Record<string,
  */
 export function useAutoSave() {
     const state = useSelector((s: DataFormulatorState) => s);
+    const connected = useContext(WorkspaceConnection);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const isSavingRef = useRef(false);
     const pendingRef = useRef(false);
     const lastErrorNotifyRef = useRef(0);
 
     useEffect(() => {
-        // Nothing to save while a session is loading, read-only, workspace-less,
+        // Nothing to save while disconnected, loading, read-only, workspace-less,
         // or still empty. A conversation with no tables yet IS worth saving.
-        if (state.sessionLoading || !state.activeWorkspace || state.activeWorkspace.readOnly
+        if (!connected || state.sessionLoading || !state.activeWorkspace || state.activeWorkspace.readOnly
             || dfSelectors.selectSessionEmpty(state)) {
             return;
         }
@@ -116,5 +118,5 @@ export function useAutoSave() {
                 clearTimeout(timerRef.current);
             }
         };
-    }, [state]);
+    }, [state, connected]);
 }

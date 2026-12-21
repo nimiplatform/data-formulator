@@ -25,6 +25,7 @@ def main():
     from data_formulator import nimi_pipe
     nimi_pipe.channel = nimi_pipe.HostChannel(*open_host_streams())
     from data_formulator.app import app, configure_logging
+    app.debug = False
     configure_logging()
     upstream = app.wsgi_app
     process_key = os.environ.pop("DF_PROCESS_KEY")

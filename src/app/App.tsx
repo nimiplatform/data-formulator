@@ -87,6 +87,7 @@ import dfLogo from '../assets/df-logo.svg';
 import { AnvilLoader } from '../components/AnvilLoader';
 declare const __DATA_FORMULATOR_WEB__: boolean;
 import { getNimiShell } from '@nimiplatform/app-shell';
+import { WorkspaceConnection } from '../nimi/workspace-connection';
 import { LogViewerDialog } from '../views/LogViewerDialog';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -1530,18 +1531,20 @@ export const AppFC: FC<AppFCProps> = function AppFC(appProps) {
         })();
     }, [configLoaded]);
 
+    const workspaceConnected = React.useContext(WorkspaceConnection);
+
     useEffect(() => {
         document.title = toolName;
+        if (!workspaceConnected) return;
         const shell = getNimiShell();
         const controller = new AbortController();
         const refresh = () => {
             if (shell?.scope) void dispatch(fetchGlobalModelList());
         };
         shell?.addEventListener('nimi:slot-change', refresh, { signal: controller.signal });
-        shell?.addEventListener('nimi:scope-change', refresh, { signal: controller.signal });
         void dispatch(fetchGlobalModelList());
         return () => controller.abort();
-    }, [dispatch]);
+    }, [dispatch, workspaceConnected]);
 
     let theme = createTheme({
         typography: {

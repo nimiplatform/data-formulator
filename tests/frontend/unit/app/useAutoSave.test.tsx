@@ -26,6 +26,7 @@ vi.mock('../../../../src/app/errorHandler', () => ({
 }));
 
 import { getSerializableState, useAutoSave } from '../../../../src/app/useAutoSave';
+import { WorkspaceConnection } from '../../../../src/nimi/workspace-connection';
 
 function AutoSaveHarness() {
     useAutoSave();
@@ -55,6 +56,35 @@ describe('useAutoSave', () => {
         });
 
         expect(mocks.handleApiError).toHaveBeenCalledWith(err, 'Auto-save');
+    });
+
+    it('pauses auto-save during transient workspace disconnect without surfacing errors', async () => {
+        mocks.saveWorkspaceState.mockResolvedValue(undefined);
+
+        const { rerender } = render(
+            <WorkspaceConnection.Provider value={false}>
+                <AutoSaveHarness />
+            </WorkspaceConnection.Provider>,
+        );
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(3000);
+        });
+
+        expect(mocks.saveWorkspaceState).not.toHaveBeenCalled();
+        expect(mocks.handleApiError).not.toHaveBeenCalled();
+
+        rerender(
+            <WorkspaceConnection.Provider value={true}>
+                <AutoSaveHarness />
+            </WorkspaceConnection.Provider>,
+        );
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(3000);
+        });
+
+        expect(mocks.saveWorkspaceState).toHaveBeenCalledTimes(1);
     });
 
     it('strips connector form prefills from workspace snapshots', () => {

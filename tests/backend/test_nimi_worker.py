@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 import textwrap
@@ -39,3 +40,29 @@ def test_child_initialization_and_output_leave_the_host_channel_usable():
         assert worker.stdout.readline().strip() == "host message"
         assert worker.wait(timeout=10) == 0
         assert worker.stderr.read().strip() == "child ready"
+
+
+def test_python_dotenv_disabled_blocks_env_file_loading(tmp_path):
+    script = textwrap.dedent("""
+        import os
+        from data_formulator import app as df_app
+        print(os.environ.get("NIMI_WEB_TLS_CERT", ""), flush=True)
+        print(df_app.app.debug, flush=True)
+    """)
+    env = {
+        **os.environ,
+        "PYTHON_DOTENV_DISABLED": "1",
+        "DATA_FORMULATOR_HOME": str(tmp_path),
+    }
+    env.pop("NIMI_WEB_TLS_CERT", None)
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=30,
+        check=True,
+    )
+    lines = result.stdout.splitlines()
+    assert lines[-2] == ""
+    assert lines[-1] == "False"

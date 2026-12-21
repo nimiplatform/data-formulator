@@ -18,7 +18,7 @@ export interface MountOptions {
 
 function workspaceIssue(error: Error): string {
   const message = error.message || String(error);
-  if (/TUNNEL_UNAVAILABLE|app-not-running|503/iu.test(message)) {
+  if (/TUNNEL_UNAVAILABLE|REMOTE_TUNNEL_RESET_BACKEND_UNAVAILABLE|REMOTE_TUNNEL_RESET_HOST_DISCONNECTED|app-not-running|\b503\b/iu.test(message)) {
     return zh
       ? '在主电脑打开 Data Formulator，再重新连接工作区。'
       : 'Open Data Formulator on your PC, then reconnect to the workspace.';
@@ -46,7 +46,20 @@ function WorkspaceView({
       void (async () => {
         await attachWorkspace(scope, web, desktopHost);
         const response = await dataFetch('/api/app-config', { signal: scope.signal });
-        if (!response.ok) throw new Error('Data Formulator workspace is unavailable');
+        if (!response.ok) {
+          let detail = '';
+          try {
+            const body = await response.json();
+            detail = [body?.reasonCode, body?.error, body?.message].filter(Boolean).join(' ');
+          } catch {
+            // Non-JSON error bodies still preserve the HTTP status code below.
+          }
+          throw new Error(
+            detail
+              ? `${response.status} ${detail}`
+              : `Data Formulator workspace is unavailable (${response.status})`,
+          );
+        }
         const key = (await response.json()).data?.WORKSPACE_STORAGE_ID;
         if (typeof key !== 'string' || !/^[a-f0-9-]{36}$/.test(key)) {
           throw new Error('Invalid workspace storage identity');
@@ -103,7 +116,7 @@ const REVOCATION_REASON_CODES = new Set([
   'RUNTIME_CLIENT_SOURCE_CHANGED',
 ]);
 
-function AppShellFrame({ web, desktopHost }: { web: boolean; desktopHost?: DesktopWorkspaceHost }) {
+export function AppShellFrame({ web, desktopHost }: { web: boolean; desktopHost?: DesktopWorkspaceHost }) {
   const [scope, setScope] = useState<NimiAppScope | null>(null);
   const [viewKey, setViewKey] = useState('signed-out-0');
 
@@ -132,6 +145,7 @@ function AppShellFrame({ web, desktopHost }: { web: boolean; desktopHost?: Deskt
             const nextScope = nextViewKey && snap?.runtime.status === 'connected'
               ? (shell.scope ?? snap.runtime.scope)
               : null;
+            if (!nextScope) detachWorkspace();
             setScope(nextScope);
             if (!nextViewKey) {
               resetViewKey();
@@ -144,6 +158,7 @@ function AppShellFrame({ web, desktopHost }: { web: boolean; desktopHost?: Deskt
           const nextScope = !revoked && snap?.runtime.status === 'connected'
             ? (shell.scope ?? snap.runtime.scope)
             : null;
+          if (!nextScope) detachWorkspace();
           setScope(nextScope);
           if (!nextScope) {
             resetViewKey();

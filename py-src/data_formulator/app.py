@@ -41,9 +41,11 @@ import base64
 
 APP_ROOT = Path(Path(__file__).parent).absolute()
 
-# Load env files early so FLASK_SECRET_KEY is available before app setup.
-load_dotenv(os.path.join(APP_ROOT, "..", "..", '.env'))
-load_dotenv(os.path.join(APP_ROOT, '.env'))
+# Load env files early so FLASK_SECRET_KEY is available before app setup,
+# unless explicitly disabled (e.g. Nimi managed worker process).
+if os.environ.get("PYTHON_DOTENV_DISABLED", "").lower() not in ("1", "true", "yes"):
+    load_dotenv(os.path.join(APP_ROOT, "..", "..", '.env'))
+    load_dotenv(os.path.join(APP_ROOT, '.env'))
 
 # Create Flask app (lightweight, no heavy imports yet)
 app = Flask(__name__, static_url_path='', static_folder=os.path.join(APP_ROOT, "dist"))
