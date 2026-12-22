@@ -1,3 +1,7 @@
+# Data Formulator 0.1.3 for Nimi
+
+- The Web workspace checks your current connection before using a PC session for table analysis.
+
 # Data Formulator 0.1.2 for Nimi
 
 - Keep the bundled Python environment together when the macOS app moves between folders.

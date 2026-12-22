@@ -107,15 +107,6 @@ function WorkspaceView({
   );
 }
 
-const REVOCATION_REASON_CODES = new Set([
-  'RUNTIME_CLIENT_SOURCE_PAUSED',
-  'RUNTIME_CLIENT_NOT_ADMITTED',
-  'SOURCE_NOT_ALLOWED',
-  'RUNTIME_CLIENT_CONTEXT_INVALID',
-  'PRIMARY_RUNTIME_BINDING_CHANGED',
-  'RUNTIME_CLIENT_SOURCE_CHANGED',
-]);
-
 export function AppShellFrame({ web, desktopHost }: { web: boolean; desktopHost?: DesktopWorkspaceHost }) {
   const [scope, setScope] = useState<NimiAppScope | null>(null);
   const [viewKey, setViewKey] = useState('signed-out-0');
@@ -133,38 +124,14 @@ export function AppShellFrame({ web, desktopHost }: { web: boolean; desktopHost?
         };
         const sync = () => {
           const snap = shell.snapshot;
-          const revoked = Boolean(snap?.pendingRevocation)
-            || REVOCATION_REASON_CODES.has(snap?.issue?.reasonCode ?? '')
-            || snap?.identity.status !== 'signed-in';
-
-          if (web) {
-            if (snap?.identity.status === 'signed-out' && snap.busy === 'none' && !snap.pendingRevocation) {
-              discardSignedOutWorkspace();
-            }
-            const nextViewKey = revoked ? null : (snap?.webView?.viewKey ?? null);
-            const nextScope = nextViewKey && snap?.runtime.status === 'connected'
-              ? (shell.scope ?? snap.runtime.scope)
-              : null;
-            if (!nextScope) detachWorkspace();
-            setScope(nextScope);
-            if (!nextViewKey) {
-              resetViewKey();
-              return;
-            }
-            setViewKey(nextViewKey);
-            return;
+          if (web && !snap.revoked && snap.identity.status === 'signed-out' && snap.busy === 'none') {
+            discardSignedOutWorkspace();
           }
-
-          const nextScope = !revoked && snap?.runtime.status === 'connected'
-            ? (shell.scope ?? snap.runtime.scope)
-            : null;
-          if (!nextScope) detachWorkspace();
-          setScope(nextScope);
-          if (!nextScope) {
-            resetViewKey();
-            return;
-          }
-          setViewKey(nextScope.viewKey);
+          const view = snap.revoked ? null : snap.view;
+          if (!view?.scope) detachWorkspace();
+          setScope(view?.scope ?? null);
+          if (view) setViewKey(view.viewKey);
+          else resetViewKey();
         };
         const onRevoked = () => {
           detachWorkspace();

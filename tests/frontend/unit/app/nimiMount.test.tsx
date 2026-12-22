@@ -39,6 +39,8 @@ class FakeNimiShell extends EventTarget {
         message: 'App tunnel access is paused.',
         reasonCode,
       },
+      revoked: true,
+      view: null,
       webView: null,
     };
     this.scope = null;
@@ -68,6 +70,8 @@ function signedInConnectedSnapshot(scope: NimiAppScope, webViewKey: string): Nim
     busy: 'none',
     issue: null,
     pendingRevocation: false,
+    revoked: false,
+    view: { viewKey: webViewKey, scope },
     webView: { viewKey: webViewKey, scope },
   };
 }
@@ -84,6 +88,8 @@ function transientDisconnectSnapshot(webViewKey: string): NimiAppSessionSnapshot
     busy: 'none',
     issue: null,
     pendingRevocation: false,
+    revoked: false,
+    view: { viewKey: webViewKey, scope: null },
     webView: { viewKey: webViewKey, scope: null },
   };
 }
@@ -95,6 +101,8 @@ function signedOutSnapshot(): NimiAppSessionSnapshot {
     busy: 'none',
     issue: null,
     pendingRevocation: false,
+    revoked: false,
+    view: null,
     webView: null,
   };
 }
@@ -181,7 +189,7 @@ describe('AppShellFrame session boundaries', () => {
     fireEvent.change(input, { target: { value: 'Compare revenue by region' } });
     expect((input as HTMLInputElement).value).toBe('Compare revenue by region');
 
-    // Transient disconnect keeps webView.viewKey intact
+    // Transient disconnect keeps view.viewKey intact
     act(() => {
       shell.emitState(transientDisconnectSnapshot('web-1-1'), null);
     });
@@ -191,7 +199,7 @@ describe('AppShellFrame session boundaries', () => {
     expect(mocks.productUnmountCount).toBe(0);
     expect(mocks.discardSignedOutWorkspace).not.toHaveBeenCalled();
 
-    // Reconnect under same webView.viewKey re-attaches without unmounting Product
+    // Reconnect under same view.viewKey re-attaches without unmounting Product
     act(() => {
       shell.emitState(signedInConnectedSnapshot(scope2, 'web-1-1'), scope2);
     });
@@ -226,6 +234,16 @@ describe('AppShellFrame session boundaries', () => {
       shell.emitState(signedOutSnapshot(), null);
     });
 
+    expect(mocks.discardSignedOutWorkspace).toHaveBeenCalled();
+  });
+
+  it('does not discard signed-out data on a late mount while revocation is still active', async () => {
+    const shell = new FakeNimiShell({ ...signedOutSnapshot(), revoked: true }, null);
+    mocks.shell = shell;
+    await act(async () => { render(<AppShellFrame web={true} />); });
+    expect(mocks.discardSignedOutWorkspace).not.toHaveBeenCalled();
+    expect(mocks.productMountCount).toBe(0);
+    act(() => shell.emitState(signedOutSnapshot(), null));
     expect(mocks.discardSignedOutWorkspace).toHaveBeenCalled();
   });
 
