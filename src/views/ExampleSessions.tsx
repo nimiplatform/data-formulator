@@ -16,18 +16,18 @@ export interface ExampleSession {
     title: string;
     description: string;
     previewImage: string;
-    workspace: string;       // path to workspace zip (e.g. /demos/demo_movies.zip)
+    workspace: string;       // path to workspace zip (e.g. ./demos/demo_movies.zip)
     live: boolean;
 }
 
-// Loaded from /demos/demos.yaml at runtime; empty until fetched.
+// Loaded from ./demos/demos.yaml at runtime; empty until fetched.
 let _cachedSessions: ExampleSession[] | null = null;
 
 /** Fetch the demo manifest (cached after first call). */
 export async function fetchExampleSessions(): Promise<ExampleSession[]> {
     if (_cachedSessions) return _cachedSessions;
     try {
-        const res = await fetch('/demos/demos.yaml');
+        const res = await fetch('./demos/demos.yaml');
         if (!res.ok) return [];
         const text = await res.text();
         // Minimal YAML list-of-objects parser (no dependency needed for this simple format)
@@ -87,40 +87,40 @@ export const exampleSessions: ExampleSession[] = [
         id: 'stock-prices',
         title: 'Stock Prices',
         description: 'Stock prices for different companies',
-        previewImage: '/demos/screenshot-stock-price-live-thumbnail.webp',
-        workspace: '/demos/demo_stock-prices.zip',
+        previewImage: './demos/screenshot-stock-price-live-thumbnail.webp',
+        workspace: './demos/demo_stock-prices.zip',
         live: false,
     },
     {
         id: 'gas-prices',
         title: 'Gas Prices',
         description: 'Weekly gas prices across different grades and formulations',
-        previewImage: '/demos/gas_prices-thumbnail.webp',
-        workspace: '/demos/demo_gas-prices.zip',
+        previewImage: './demos/gas_prices-thumbnail.webp',
+        workspace: './demos/demo_gas-prices.zip',
         live: false,
     },
     {
         id: 'global-energy',
         title: 'Global Energy',
         description: 'Explore global energy consumption and CO2 emissions data',
-        previewImage: '/demos/global_energy-thumbnail.webp',
-        workspace: '/demos/demo_global-energy.zip',
+        previewImage: './demos/global_energy-thumbnail.webp',
+        workspace: './demos/demo_global-energy.zip',
         live: false,
     },
     {
         id: 'movies',
         title: 'Movies',
         description: 'Analyze movie performance, budgets, and ratings data',
-        previewImage: '/demos/movies-thumbnail.webp',
-        workspace: '/demos/demo_movies.zip',
+        previewImage: './demos/movies-thumbnail.webp',
+        workspace: './demos/demo_movies.zip',
         live: false,
     },
     {
         id: 'unemployment',
         title: 'Unemployment',
         description: 'Unemployment rates across different industries over time',
-        previewImage: '/demos/unemployment-thumbnail.webp',
-        workspace: '/demos/demo_unemployment.zip',
+        previewImage: './demos/unemployment-thumbnail.webp',
+        workspace: './demos/demo_unemployment.zip',
         live: false,
     }
 ];
