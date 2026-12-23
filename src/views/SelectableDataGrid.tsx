@@ -57,10 +57,10 @@ interface SelectableDataGridProps {
     tableName: string;
     rows: any[];
     rowCount: number;
-    virtual: boolean;
+    workspaceTableId?: string;
     columnDefs: ColumnDef[];
-    // Controlled quick-search text (owned by the focused-table canvas). Filters
-    // the loaded rows client-side across all data columns.
+    // Committed search from the focused-table canvas. Workspace tables are
+    // searched on the server, local tables in memory.
     searchText?: string;
     // Hide the in-grid footer widget (row count / random / download). The
     // focused-table canvas surfaces these actions in its bottom toolbar.
@@ -339,8 +339,9 @@ const VirtuosoTableBody = React.forwardRef<HTMLTableSectionElement>((props, ref)
 const PAGE_SIZE = 500;
 
 export const SelectableDataGrid: React.FC<SelectableDataGridProps> = React.memo(({ 
-    tableId, rows, tableName, columnDefs, rowCount, virtual, searchText, hideFooter, randomizeToken, resetOrderToken, onStateReport }) => {
+    tableId, rows, tableName, columnDefs, rowCount, workspaceTableId, searchText, hideFooter, randomizeToken, resetOrderToken, onStateReport }) => {
 
+    const virtual = workspaceTableId !== undefined;
     const { t } = useTranslation();
     const [orderBy, setOrderBy] = React.useState<string | undefined>(undefined);
     const [order, setOrder] = React.useState<'asc' | 'desc'>('asc');
@@ -376,7 +377,7 @@ export const SelectableDataGrid: React.FC<SelectableDataGridProps> = React.memo(
     // True while the grid is showing a random sample (virtual tables). Lets the
     // external toolbar offer a "restore order" action alongside the dice.
     const [isRandom, setIsRandom] = React.useState<boolean>(false);
-    const [isLoading, setIsLoading] = React.useState<boolean>(true);
+    const [isLoading, setIsLoading] = React.useState(virtual);
     const [isLoadingMore, setIsLoadingMore] = React.useState<boolean>(false);
     const [isDownloading, setIsDownloading] = React.useState<boolean>(false);
     const [hasMore, setHasMore] = React.useState<boolean>(virtual ? rows.length < rowCount : false);
@@ -385,10 +386,6 @@ export const SelectableDataGrid: React.FC<SelectableDataGridProps> = React.memo(
     const [serverRowCount, setServerRowCount] = React.useState<number>(rowCount);
     const fetchIdRef = React.useRef(0);
     
-    React.useEffect(() => {
-        setIsLoading(false);
-    }, []);
-
     React.useEffect(() => {
         if (orderBy && !isLoading && !virtual) {
             setRowsToDisplay(rows.slice().sort(getComparator(order, orderBy)));
@@ -475,7 +472,7 @@ export const SelectableDataGrid: React.FC<SelectableDataGridProps> = React.memo(
                 const response = await fetchWithIdentity(getUrls().EXPORT_TABLE_CSV, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ table_name: tableId, delimiter }),
+                    body: JSON.stringify({ table_name: workspaceTableId, delimiter }),
                 });
                 await assertDownloadResponseOk(response, 'Export failed');
                 const blob = await response.blob();
@@ -500,21 +497,6 @@ export const SelectableDataGrid: React.FC<SelectableDataGridProps> = React.memo(
         }
     };
 
-    // Hold the live filters in a ref so fetchVirtualData stays stable yet
-    // always reads the latest set when called from sort/scroll handlers.
-    const filtersRef = React.useRef<ColumnFilter[]>([]);
-    React.useEffect(() => {
-        filtersRef.current = Object.values(columnFilters);
-    }, [columnFilters]);
-
-    // Committed global search term (server-side pushdown for virtual tables).
-    // Held in a ref so fetchVirtualData stays stable across sort/scroll while
-    // still carrying the latest search into every request.
-    const searchRef = React.useRef<string>('');
-    React.useEffect(() => {
-        searchRef.current = (searchText || '').trim();
-    }, [searchText]);
-
     const fetchVirtualData = React.useCallback((
         sortByColumnIds: string[],
         sortOrder: 'asc' | 'desc',
@@ -530,9 +512,10 @@ export const SelectableDataGrid: React.FC<SelectableDataGridProps> = React.memo(
 
         const currentFetchId = ++fetchIdRef.current;
 
-        const activeFilters = filtersRef.current;
+        const activeFilters = Object.values(columnFilters);
+        const search = searchText?.trim();
         const message: Record<string, any> = {
-            table: tableId,
+            table: workspaceTableId,
             size: PAGE_SIZE,
             offset,
             method: random
@@ -542,7 +525,7 @@ export const SelectableDataGrid: React.FC<SelectableDataGridProps> = React.memo(
                     : 'head'),
             order_by_fields: sortByColumnIds.length > 0 ? sortByColumnIds : ['#rowId'],
             ...(activeFilters.length > 0 ? { filters: activeFilters } : {}),
-            ...(searchRef.current ? { search: searchRef.current } : {}),
+            ...(search ? { search } : {}),
         };
 
         apiRequest<any>(getUrls().SAMPLE_TABLE, {
@@ -571,42 +554,21 @@ export const SelectableDataGrid: React.FC<SelectableDataGridProps> = React.memo(
             setIsLoading(false);
             setIsLoadingMore(false);
         });
-    }, [tableId, rowCount]);
+    }, [workspaceTableId, rowCount, columnFilters, searchText]);
 
     // Keep the ref in sync so stable handlers (e.g. applySort) can call the latest version.
     React.useEffect(() => {
         fetchVirtualDataRef.current = fetchVirtualData;
     }, [fetchVirtualData]);
 
-    // Refetch from offset 0 whenever filters change (virtual tables only).
-    // Skip the initial mount; the first load happens via the existing
-    // virtual-data effect.
-    const didMountFiltersRef = React.useRef(false);
+    // Cached preview rows can be empty or randomly sampled. Load the first
+    // page on mount and whenever the workspace table, filters or search change.
+    // Sort changes already fetch in applySort.
     React.useEffect(() => {
         if (!virtual) return;
-        if (!didMountFiltersRef.current) {
-            didMountFiltersRef.current = true;
-            return;
-        }
         setIsRandom(false);
-        fetchVirtualData(orderBy ? [orderBy] : [], order, 0, false);
-         
-    }, [columnFilters]);
-
-    // Refetch from offset 0 whenever the committed search term changes
-    // (virtual tables only). Non-virtual tables filter client-side below.
-    const didMountSearchRef = React.useRef(false);
-    React.useEffect(() => {
-        if (!virtual) return;
-        if (!didMountSearchRef.current) {
-            didMountSearchRef.current = true;
-            return;
-        }
-        searchRef.current = (searchText || '').trim();
-        setIsRandom(false);
-        fetchVirtualData(orderBy ? [orderBy] : [], order, 0, false);
-         
-    }, [searchText]);
+        fetchVirtualData(orderBy ? [orderBy] : [], order);
+    }, [virtual, fetchVirtualData]);
 
     const handleEndReached = React.useCallback(() => {
         if (!virtual || !hasMore || isLoadingMore || isLoading) return;

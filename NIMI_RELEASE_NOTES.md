@@ -1,5 +1,6 @@
 # Data Formulator 0.1.3 for Nimi
 
+- Workspace tables now load their first page when opened, including tables in imported examples such as Movies.
 - The Web workspace checks your current connection before using a PC session for table analysis.
 
 # Data Formulator 0.1.2 for Nimi
